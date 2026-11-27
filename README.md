@@ -1,5 +1,7 @@
 # My REST Pacman
 
+[![test](https://github.com/DEljust/my-rest-pacman/actions/workflows/test.yml/badge.svg)](https://github.com/DEljust/my-rest-pacman/actions/workflows/test.yml)
+
 An 8-bit maze-chase game in PHP with a live **API Inspector** that shows every REST request the game makes while you play. It's a fun way to see how a REST API works.
 
 Eat every chip, dodge the bugs, and grab a battery to zap them.
@@ -14,7 +16,16 @@ php -S localhost:8000
 
 Then open http://localhost:8000 and press **Enter**.
 
-**Controls:** arrows or WASD to move, P to pause, M to mute, swipe on mobile.
+**Controls:** arrows or WASD to move, P to pause, M to mute, swipe on mobile. Gamepads work too: d-pad or left stick to move, A or Start to play and pause, Select to mute.
+
+### How to play
+
+- Every chip is 10 points and every battery is 50. A battery turns the bugs blue for a few seconds, and each one you catch is worth double the last: 200, 400, 800, 1600.
+- A floppy disk shows up under the bug pen after 70 and 170 chips. Grab it before it blinks out for 100 to 2000 points, more on later levels.
+- The side tunnels wrap around to the other side of the maze.
+- You start with 3 lives and get one more at 10,000 points.
+- Bugs get faster and leave their pen sooner on every level.
+- The game pauses by itself when you switch tabs. Mute is remembered between visits.
 
 ## The REST API
 
@@ -30,7 +41,10 @@ The game talks to `api.php` while you play:
 | `PUT` | `/api.php/games/{id}` | Replace the whole game: `{"score":500,"lives":2,"level":3}` | 200 |
 | `PATCH` | `/api.php/games/{id}` | Update some fields: `{"score":500}` | 200 |
 | `DELETE` | `/api.php/games/{id}` | End a game | 204 |
+| `HEAD` | any `GET` above | Same status and headers as `GET`, but no body | 200 |
 | `OPTIONS` | any of the above | List the allowed methods in the `Allow` header | 204 |
+
+Bodies must be JSON and sent with `Content-Type: application/json`.
 
 `/games/{id}` also sends an `ETag` header, a short fingerprint of the game. Send it back to make a request conditional:
 
@@ -76,6 +90,10 @@ At the bottom of the inspector, **Pick an experiment** fills in a ready-made req
 5. **PUT vs PATCH.** PATCH with only `{"lives":9}` keeps everything else. PUT with only `{"score":10}` is refused, because PUT replaces the whole game.
 6. **Idempotency.** Send the same PUT twice: same result. Send the same DELETE twice: 204, then 404. Send the same POST twice: two new things.
 7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game.
+8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Save 6 scores in a minute and get 429 with `Retry-After`.
+9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop.
+
+The inspector has a method filter at the top and a **COPY** button under every curl command.
 
 Then try it outside the browser with curl:
 
@@ -91,7 +109,16 @@ The `-i` flag shows the status line and headers, which is where most of the REST
 
 - `index.php`: the game page and the API Inspector
 - `api.php`: the REST API
+- `tests/api_test.php`: the API tests
 - `scores.json`, `games.json` and `ratelimit.json`: created automatically to store data
+
+## Tests
+
+```bash
+php tests/api_test.php
+```
+
+It starts its own PHP server on a spare port with an empty data folder, so it never touches your scores. GitHub Actions runs it on every push.
 
 ## License
 
