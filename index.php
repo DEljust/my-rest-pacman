@@ -234,6 +234,9 @@ const ROBOT = [
   ["...WW...", "..XXXX..", ".XXXXXX.", ".XKXXKX.", ".XXXXXX.", "..XKKX..", ".X.XX.X.", ".X....X."],
   ["...WW...", "..XXXX..", ".XXXXXX.", ".XKXXKX.", ".XXXXXX.", "..XXXX..", ".X.XX.X.", "X......X"],
 ];
+const FLOPPY = ["XXXXXXX.", "XWWWWWXX", "XWWWWWXX", "XXXXXXXX", "XXKKKKXX", "XXKXXKXX", "XXKKKKXX", "XXXXXXXX"];
+const BONUS_AT = [70, 170], BONUS_SPOT = { x: 9, y: 11 };
+const BONUS_PTS = [100, 300, 500, 700, 1000, 2000];
 const BUG = [
   ["X......X", ".X....X.", "..XXXX..", ".XWXXWX.", "XXXXXXXX", ".XXXXXX.", "X.X..X.X", ".X....X."],
   [".X....X.", "X......X", "..XXXX..", ".XWXXWX.", "XXXXXXXX", ".XXXXXX.", ".X.XX.X.", "X......X"],
@@ -281,6 +284,7 @@ const sfx = {
   chip: () => tone((chipFlip = !chipFlip) ? 520 : 660, 0.05, 0.03),
   power: () => tone(180, 0.35, 0.05, 900),
   eatBug: () => tone(300, 0.25, 0.06, 1400),
+  bonus: () => melody([880, 1175, 1568], 70),
   die: () => tone(700, 1.3, 0.06, 60),
   clear: () => melody([523, 659, 784, 1046], 120),
   start: () => melody([392, 523, 659, 523, 784, 1046], 150),
@@ -438,21 +442,21 @@ const patchGame = (fields, note) => gameCall(() => gamePath && api("PATCH", game
 const putGame = note => gameCall(() => gamePath && api("PUT", gamePath, { score, lives, level }, note));
 
 // ---------- state ----------
-let grid, chipsLeft, player, bugs, popups = [];
+let grid, chipsLeft, chipsTotal, player, bugs, popups = [], bonus = null;
 let score = 0, lives = 3, level = 1, state = "title", stateT = 0, clock = 0;
 let frightT = 0, combo = 0, modeClock = 0, playClock = 0, paused = false;
 let scores = SCORES.slice();
 
 function loadMaze() {
   grid = MAP.map(r => [...r].map(c => (c === "P" || c === "E") ? " " : c));
-  chipsLeft = grid.flat().filter(c => c === "." || c === "o").length;
+  chipsLeft = chipsTotal = grid.flat().filter(c => c === "." || c === "o").length;
 }
 const ent = (x, y) => ({ x, y, tx: x, ty: y, t: 0, dir: null, speed: 0 });
 function resetActors() {
   player = Object.assign(ent(START.x, START.y), { want: "left" });
   bugs = [[9, 7], [8, 9], [9, 9], [10, 9]].map(([x, y], i) =>
     Object.assign(ent(x, y), { i, mode: i === 0 ? "active" : "pen", release: i * 3, fright: false }));
-  frightT = 0; playClock = 0; modeClock = 0; popups = [];
+  frightT = 0; playClock = 0; modeClock = 0; popups = []; bonus = null;
 }
 function newGame() {
   score = 0; lives = 3; level = 1;
@@ -502,6 +506,12 @@ const pos = e => [e.x + (e.tx - e.x) * e.t, e.y + (e.ty - e.y) * e.t];
 
 function playerDecide(p) {
   eat(p.x, p.y);
+  if (bonus && p.x === bonus.x && p.y === bonus.y) {
+    score += bonus.pts;
+    popups.push({ x: bonus.x, y: bonus.y, text: String(bonus.pts), t: 1 });
+    bonus = null;
+    sfx.bonus();
+  }
   const can = d => d && !wall(p.x + DIRS[d][0], p.y + DIRS[d][1]);
   setDir(p, can(p.want) ? p.want : can(p.dir) ? p.dir : null);
 }
@@ -510,6 +520,9 @@ function eat(x, y) {
   if (c !== "." && c !== "o") return;
   grid[y][x] = " ";
   chipsLeft--;
+  if (BONUS_AT.includes(chipsTotal - chipsLeft)) {
+    bonus = { ...BONUS_SPOT, t: 9, pts: BONUS_PTS[Math.min(level, BONUS_PTS.length) - 1] };
+  }
   if (c === ".") { score += 10; sfx.chip(); }
   else { score += 50; powerUp(); }
   if (chipsLeft === 0 && state === "play") { state = "clear"; stateT = 0; sfx.clear(); }
@@ -605,6 +618,7 @@ function update(dt) {
     if (frightT <= 0) { frightT = 0; bugs.forEach(b => b.fright = false); }
   } else modeClock += dt;
   bugs.forEach(b => { if (b.mode === "pen" && playClock >= b.release) b.mode = "leaving"; });
+  if (bonus && (bonus.t -= dt) <= 0) bonus = null;
 
   player.speed = frightT > 0 ? 8.5 : 7.5;
   advance(player, dt, playerDecide);
@@ -659,6 +673,7 @@ function draw() {
       const [px, py] = pos(player);
       drawSprite(ROBOT[frame], px * T, TOP + py * T, { X: C.player, K: C.black, W: C.power });
     }
+    if (bonus && (bonus.t > 2 || blink)) drawSprite(FLOPPY, bonus.x * T, TOP + bonus.y * T, { X: C.power, W: C.white, K: C.black });
     popups.forEach(p => text(p.text, p.x * T + 8, TOP + p.y * T + 4, C.power, "center"));
   }
 
