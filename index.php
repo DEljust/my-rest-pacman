@@ -266,7 +266,11 @@ mazeCv.width = W * T; mazeCv.height = H * T;
 })();
 
 // ---------- sound ----------
-let actx = null, muted = false, chipFlip = false;
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch {} },
+};
+let actx = null, muted = store.get("chipchase.muted") === "1", chipFlip = false;
 function tone(f, d, v = 0.05, slide = 0) {
   if (muted) return;
   actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -689,7 +693,7 @@ function draw() {
   text("HI " + String(hi).padStart(6, "0"), W * T - 4, 4, C.text, "right");
   for (let i = 0; i < lives - (state === "title" ? 0 : 1); i++)
     drawSprite(ROBOT[0], 4 + i * 12, TOP + H * T + 4, { X: C.player, K: C.black, W: C.power }, 1);
-  text("LV " + level, W * T - 4, TOP + H * T + 4, C.muted, "right");
+  text((muted ? "MUTE  " : "") + "LV " + level, W * T - 4, TOP + H * T + 4, C.muted, "right");
 
   if (state === "title") {
     ctx.fillStyle = "rgb(7 4 15 / .85)"; ctx.fillRect(0, TOP, W * T, H * T);
@@ -766,7 +770,7 @@ addEventListener("keydown", e => {
   if (KEYS[k]) { e.preventDefault(); steer(KEYS[k]); }
   else if (k === "enter" || k === " ") { e.preventDefault(); startKey(); }
   else if (k === "p" && state === "play") paused = !paused;
-  else if (k === "m") muted = !muted;
+  else if (k === "m") { muted = !muted; store.set("chipchase.muted", muted ? "1" : "0"); }
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") paused = true; });
 addEventListener("blur", () => { if (state === "play") paused = true; });
