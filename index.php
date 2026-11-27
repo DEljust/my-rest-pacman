@@ -491,7 +491,7 @@ const ent = (x, y) => ({ x, y, tx: x, ty: y, t: 0, dir: null, speed: 0 });
 function resetActors() {
   player = Object.assign(ent(START.x, START.y), { want: "left" });
   bugs = [[9, 7], [8, 9], [9, 9], [10, 9]].map(([x, y], i) =>
-    Object.assign(ent(x, y), { i, mode: i === 0 ? "active" : "pen", release: i * 3, fright: false }));
+    Object.assign(ent(x, y), { i, mode: i === 0 ? "active" : "pen", release: i * Math.max(1, 3 - (level - 1) * 0.5), fright: false }));
   frightT = 0; playClock = 0; modeClock = 0; popups = []; bonus = null;
 }
 function newGame() {
