@@ -119,6 +119,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
     margin: 0; padding: var(--space-8); background: var(--color-bg); border-radius: var(--radius-4);
     color: var(--color-text); white-space: pre-wrap; word-break: break-word;
   }
+  .api-detail .copy { margin-top: var(--space-8); font-size: var(--fs-12); padding: var(--space-4) var(--space-8); }
   .api-try {
     display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-8);
     padding: var(--space-12); border-top: 2px solid var(--color-border);
@@ -418,11 +419,16 @@ function renderDetail(e) {
   const extra = Object.entries(e.reqHeaders).filter(([k]) => k !== "Accept").map(([k, v]) => `-H ${quote(`${k}: ${v}`)}`);
   const curl = [e.method === "HEAD" ? "curl -I" : "curl -i", !["GET", "HEAD"].includes(e.method) && `-X ${e.method}`, quote(e.fullUrl), ...extra,
                 e.reqBody && `-d ${quote(e.reqBody)}`].filter(Boolean).join(" ");
+  const copy = el("button", "copy", "COPY");
+  copy.type = "button";
+  copy.addEventListener("click", () => {
+    navigator.clipboard.writeText(curl).then(() => { copy.textContent = "COPIED"; }, () => { copy.textContent = "CAN'T COPY"; });
+  });
   box.replaceChildren(head, status,
     el("p", "", METHOD_INFO[e.method] || ""), el("p", "", statusInfo),
     el("h3", "", "REQUEST"), el("pre", "", `${e.method} ${e.url}\n${lines(e.reqHeaders)}\n\n${pretty(reqBody)}`),
     el("h3", "", "RESPONSE"), el("pre", "", `${e.status} ${e.statusText}\n${lines(e.resHeaders)}\n\n${pretty(e.resBody)}`),
-    el("h3", "", "SAME REQUEST WITH CURL"), el("pre", "", curl));
+    el("h3", "", "SAME REQUEST WITH CURL"), el("pre", "", curl), copy);
 }
 
 document.getElementById("api-clear").addEventListener("click", () => { apiLog.length = 0; selectedEntry = null; renderLog(); });
