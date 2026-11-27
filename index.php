@@ -91,6 +91,11 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
     padding: var(--space-8) var(--space-12); border-bottom: 2px solid var(--color-border);
   }
   .win-bar button { font-size: var(--fs-12); padding: var(--space-4) var(--space-8); }
+  .win-bar span { flex: 1; }
+  .win-bar select {
+    font-family: var(--font-code); font-size: var(--fs-12); color: var(--color-text); background: var(--color-bg);
+    border: 2px solid var(--color-border); border-radius: var(--radius-4); padding: var(--space-4);
+  }
   .api-log {
     list-style: none; margin: 0; padding: var(--space-8); display: grid; gap: var(--space-4);
     max-height: 200px; overflow-y: auto; font-family: var(--font-code); font-size: var(--fs-12);
@@ -172,7 +177,14 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
   </aside>
 
   <section class="inspector" aria-label="REST API inspector">
-    <div class="win-bar"><span>API INSPECTOR</span><button id="api-clear" type="button">CLEAR</button></div>
+    <div class="win-bar">
+      <span>API INSPECTOR</span>
+      <select id="api-filter" aria-label="Show only one method">
+        <option value="">ALL</option><option>GET</option><option>POST</option><option>PUT</option>
+        <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+      </select>
+      <button id="api-clear" type="button">CLEAR</button>
+    </div>
     <ol id="api-log" class="api-log"><li class="empty">Requests show up here as you play.</li></ol>
     <div id="api-detail" class="api-detail">Click a request to see what was sent and what came back.</div>
     <form id="api-try" class="api-try">
@@ -390,18 +402,20 @@ const statusClass = s => "s-" + String(s)[0];
 function renderLog() {
   const ol = document.getElementById("api-log");
   ol.replaceChildren();
-  if (!apiLog.length) ol.append(el("li", "empty", "Requests show up here as you play."));
-  for (const e of apiLog) {
+  const only = document.getElementById("api-filter").value;
+  const shown = apiLog.filter(e => !only || e.method === only);
+  if (!shown.length) ol.append(el("li", "empty", only ? `No ${only} requests yet.` : "Requests show up here as you play."));
+  for (const e of shown) {
     const btn = el("button");
     btn.type = "button";
-    btn.setAttribute("aria-current", String(e === (selectedEntry || apiLog[0])));
+    btn.setAttribute("aria-current", String(e === (selectedEntry || shown[0])));
     btn.append(el("b", "m-" + e.method, e.method), el("span", "", e.url.replace("/" + API_BASE, "")),
                el("span", statusClass(e.status), e.status || "…"));
     if (e.note) btn.append(el("span", "note", e.note));
     btn.addEventListener("click", () => { selectedEntry = e; renderLog(); });
     const li = el("li"); li.append(btn); ol.append(li);
   }
-  renderDetail(selectedEntry || apiLog[0]);
+  renderDetail(selectedEntry || shown[0]);
 }
 
 function renderDetail(e) {
@@ -432,6 +446,7 @@ function renderDetail(e) {
 }
 
 document.getElementById("api-clear").addEventListener("click", () => { apiLog.length = 0; selectedEntry = null; renderLog(); });
+document.getElementById("api-filter").addEventListener("change", () => { selectedEntry = null; renderLog(); });
 const lessonSelect = document.getElementById("try-lesson");
 LESSONS.forEach(([title], i) => lessonSelect.append(new Option(title, i)));
 lessonSelect.addEventListener("change", () => {
