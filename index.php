@@ -318,6 +318,7 @@ const STATUS_INFO = {
   415: "415 Unsupported Media Type: the Content-Type header names a format the server does not accept. This API only reads application/json.",
   412: "412 Precondition Failed: your If-Match ETag is out of date. Someone changed the resource after you read it, so the server refused to overwrite it.",
   422: "422 Unprocessable: the JSON was readable, but the data in it broke a rule.",
+  429: "429 Too Many Requests: you hit the rate limit. The Retry-After header says how many seconds to wait.",
   500: "500 Internal Server Error: the request was fine, but the server failed. This is the server's fault, not yours.",
 };
 
@@ -327,6 +328,7 @@ const LESSONS = [
   ["Ask for only the top 3", "GET", "/scores?limit=3", "", "Everything after ? is the query string. It filters a GET without changing the URL of the resource."],
   ["Send a bad query value", "GET", "/scores?limit=99", "", "400: the server could not use what you sent."],
   ["Create a high score", "POST", "/scores", '{"name":"YOU","score":100}', "201 Created. The body echoes what was saved."],
+  ["Hit the rate limit", "POST", "/scores", '{"name":"SPM","score":1}', "Press SEND quickly 6 times. You may save 5 scores a minute, so the 6th gets 429 with a Retry-After header."],
   ["Break a rule", "POST", "/scores", '{"name":"toolong","score":-5}', "422: the JSON is fine, but the data is not allowed. Read the error message."],
   ["Send broken JSON", "POST", "/scores", '{"name": "ABC", ', "400: the server could not even read the body."],
   ["Send JSON with the wrong type", "POST", "/scores", '{"name":"ABC","score":100}', "415: the body is fine, but the Content-Type header says it is plain text, so the server will not read it.", "Content-Type: text/plain"],
@@ -365,7 +367,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
     // PHP's dev server doesn't know the name for 422, so fill it in
     entry.statusText = res.status === 422 ? "Unprocessable Content" : res.statusText;
     lastEtag = res.headers.get("etag") || lastEtag;
-    for (const h of ["content-type", "location", "allow", "etag"]) {
+    for (const h of ["content-type", "location", "allow", "etag", "retry-after"]) {
       const v = res.headers.get(h);
       if (v) entry.resHeaders[h] = v;
     }

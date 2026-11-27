@@ -49,6 +49,7 @@ Errors always come back as JSON, like `{"error": "..."}`:
 | `412` | Your `If-Match` ETag is out of date |
 | `415` | You sent a body without `Content-Type: application/json` |
 | `422` | The JSON is valid, but the data breaks a rule (a negative score, PUT with a missing field) |
+| `429` | You saved more than 5 high scores in a minute. Wait for the seconds in `Retry-After` |
 | `500` | Something failed on the server, for example it cannot write the data files |
 
 ### When the game calls it
@@ -90,7 +91,7 @@ The `-i` flag shows the status line and headers, which is where most of the REST
 
 - `index.php`: the game page and the API Inspector
 - `api.php`: the REST API
-- `scores.json` and `games.json`: created automatically to store data
+- `scores.json`, `games.json` and `ratelimit.json`: created automatically to store data
 
 ## License
 

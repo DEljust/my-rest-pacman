@@ -21,6 +21,8 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
+const RATE_LIMIT  = 5;
+const RATE_WINDOW = 60;
 
 function respond(int $status, mixed $data = null, array $headers = []): never
 {
@@ -120,7 +122,16 @@ if ($resource === 'scores') {
         $scores = with_store('scores.json', fn($s) => [$s, $s]);
         respond(200, array_slice($scores, 0, (int) $limit));
     }
-    // POST
+    $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $wait = with_store('ratelimit.json', function ($r) use ($ip) {
+        $recent = array_values(array_filter($r[$ip] ?? [], fn($t) => $t > time() - RATE_WINDOW));
+        if (count($recent) >= RATE_LIMIT) return [$r, $recent[0] + RATE_WINDOW - time()];
+        $r[$ip] = [...$recent, time()];
+        return [$r, 0];
+    });
+    if ($wait > 0) {
+        fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.', ['Retry-After' => (string) $wait]);
+    }
     $name  = $body['name'] ?? null;
     $score = $body['score'] ?? null;
     if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
