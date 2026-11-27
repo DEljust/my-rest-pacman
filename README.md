@@ -47,6 +47,7 @@ Errors always come back as JSON, like `{"error": "..."}`:
 | `404` | Nothing lives at that URL, or the game id does not exist |
 | `405` | The URL does not support that method. The `Allow` header lists the ones it does |
 | `412` | Your `If-Match` ETag is out of date |
+| `415` | You sent a body without `Content-Type: application/json` |
 | `422` | The JSON is valid, but the data breaks a rule (a negative score, PUT with a missing field) |
 | `500` | Something failed on the server, for example it cannot write the data files |
 
@@ -79,7 +80,7 @@ Then try it outside the browser with curl:
 
 ```bash
 curl -i localhost:8000/api.php/scores
-curl -i -X POST localhost:8000/api.php/games -d '{"lives":5}'
+curl -i -X POST localhost:8000/api.php/games -H 'Content-Type: application/json' -d '{"lives":5}'
 curl -i -X OPTIONS localhost:8000/api.php/games
 ```
 

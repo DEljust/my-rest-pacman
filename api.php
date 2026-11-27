@@ -86,6 +86,11 @@ $parts  = $path === '' ? [] : explode('/', $path);
 $raw    = (string) file_get_contents('php://input');
 $body   = json_decode($raw, true);
 
+$type   = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
+
+if ($raw !== '' && $type !== 'application/json') {
+    fail(415, 'Send the body as JSON with the header "Content-Type: application/json".');
+}
 if ($raw !== '' && !is_array($body)) fail(400, 'The request body is not valid JSON.');
 
 [$resource, $id] = [$parts[0] ?? '', $parts[1] ?? null];

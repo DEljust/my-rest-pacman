@@ -315,6 +315,7 @@ const STATUS_INFO = {
   400: "400 Bad Request: the server could not read the body. Is it valid JSON?",
   404: "404 Not Found: there is nothing at that URL.",
   405: "405 Method Not Allowed: this URL does not support that method. The Allow header lists the ones it does.",
+  415: "415 Unsupported Media Type: the Content-Type header names a format the server does not accept. This API only reads application/json.",
   412: "412 Precondition Failed: your If-Match ETag is out of date. Someone changed the resource after you read it, so the server refused to overwrite it.",
   422: "422 Unprocessable: the JSON was readable, but the data in it broke a rule.",
   500: "500 Internal Server Error: the request was fine, but the server failed. This is the server's fault, not yours.",
@@ -328,6 +329,7 @@ const LESSONS = [
   ["Create a high score", "POST", "/scores", '{"name":"YOU","score":100}', "201 Created. The body echoes what was saved."],
   ["Break a rule", "POST", "/scores", '{"name":"toolong","score":-5}', "422: the JSON is fine, but the data is not allowed. Read the error message."],
   ["Send broken JSON", "POST", "/scores", '{"name": "ABC", ', "400: the server could not even read the body."],
+  ["Send JSON with the wrong type", "POST", "/scores", '{"name":"ABC","score":100}', "415: the body is fine, but the Content-Type header says it is plain text, so the server will not read it.", "Content-Type: text/plain"],
   ["Use the wrong method", "DELETE", "/scores", "", "405, plus an Allow header listing the methods that do work."],
   ["Ask what is allowed", "OPTIONS", "/games/{id}", "", "204 with no body. Look at the Allow header."],
   ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
@@ -348,7 +350,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
   const headers = { Accept: "application/json", ...extra };
   const init = { method, headers };
   if (body !== null && body !== "") {
-    headers["Content-Type"] = "application/json";
+    if (!Object.keys(headers).some(k => k.toLowerCase() === "content-type")) headers["Content-Type"] = "application/json";
     init.body = typeof body === "string" ? body : JSON.stringify(body);
   }
   const entry = { method, url: "/" + API_BASE + path, fullUrl: new URL(API_BASE + path, location.href).href, note, reqHeaders: headers, reqBody: init.body ?? null,
@@ -409,9 +411,9 @@ function renderDetail(e) {
   try { reqBody = reqBody && JSON.parse(reqBody); } catch { /* show raw text */ }
   const statusInfo = STATUS_INFO[e.status] || (e.status >= 500 ? "5xx: something broke on the server." : "");
   const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
-  const extra = Object.entries(e.reqHeaders).filter(([k]) => k !== "Accept" && k !== "Content-Type").map(([k, v]) => `-H ${quote(`${k}: ${v}`)}`);
+  const extra = Object.entries(e.reqHeaders).filter(([k]) => k !== "Accept").map(([k, v]) => `-H ${quote(`${k}: ${v}`)}`);
   const curl = [e.method === "HEAD" ? "curl -I" : "curl -i", !["GET", "HEAD"].includes(e.method) && `-X ${e.method}`, quote(e.fullUrl), ...extra,
-                e.reqBody && `-H 'Content-Type: application/json' -d ${quote(e.reqBody)}`].filter(Boolean).join(" ");
+                e.reqBody && `-d ${quote(e.reqBody)}`].filter(Boolean).join(" ");
   box.replaceChildren(head, status,
     el("p", "", METHOD_INFO[e.method] || ""), el("p", "", statusInfo),
     el("h3", "", "REQUEST"), el("pre", "", `${e.method} ${e.url}\n${lines(e.reqHeaders)}\n\n${pretty(reqBody)}`),
