@@ -739,7 +739,11 @@ function draw() {
   if (state === "ready") { midText("LEVEL " + level, 7, C.text); midText("READY!", 11, C.chip); }
   if (state === "clear" && blink) midText("LEVEL CLEAR!", 11, C.player);
   if (state === "over") { midText("GAME OVER", 11, "#ff4d6d"); if (blink && !entryOpen()) midText("PRESS ENTER", 13, C.chip); }
-  if (paused) midText("PAUSED", 11, C.text);
+  if (paused) {
+    ctx.fillStyle = "rgb(7 4 15 / .6)"; ctx.fillRect(0, TOP, W * T, H * T);
+    midText("PAUSED", 10, C.text);
+    if (blink) midText("PRESS P", 12, C.chip);
+  }
 }
 
 let last = performance.now();
