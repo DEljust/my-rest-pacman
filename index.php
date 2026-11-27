@@ -768,6 +768,8 @@ addEventListener("keydown", e => {
   else if (k === "p" && state === "play") paused = !paused;
   else if (k === "m") muted = !muted;
 });
+document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") paused = true; });
+addEventListener("blur", () => { if (state === "play") paused = true; });
 let touch = null;
 cv.addEventListener("touchstart", e => { touch = e.touches[0]; e.preventDefault(); }, { passive: false });
 cv.addEventListener("touchend", e => {
