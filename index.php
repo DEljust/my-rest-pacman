@@ -285,6 +285,7 @@ const sfx = {
   power: () => tone(180, 0.35, 0.05, 900),
   eatBug: () => tone(300, 0.25, 0.06, 1400),
   bonus: () => melody([880, 1175, 1568], 70),
+  extraLife: () => melody([1046, 1318, 1046, 1318, 1568], 90),
   die: () => tone(700, 1.3, 0.06, 60),
   clear: () => melody([523, 659, 784, 1046], 120),
   start: () => melody([392, 523, 659, 523, 784, 1046], 150),
@@ -444,7 +445,8 @@ const putGame = note => gameCall(() => gamePath && api("PUT", gamePath, { score,
 // ---------- state ----------
 let grid, chipsLeft, chipsTotal, player, bugs, popups = [], bonus = null;
 let score = 0, lives = 3, level = 1, state = "title", stateT = 0, clock = 0;
-let frightT = 0, combo = 0, modeClock = 0, playClock = 0, paused = false;
+let frightT = 0, combo = 0, modeClock = 0, playClock = 0, paused = false, extraLife = false;
+const EXTRA_LIFE_AT = 10000;
 let scores = SCORES.slice();
 
 function loadMaze() {
@@ -459,7 +461,7 @@ function resetActors() {
   frightT = 0; playClock = 0; modeClock = 0; popups = []; bonus = null;
 }
 function newGame() {
-  score = 0; lives = 3; level = 1;
+  score = 0; lives = 3; level = 1; extraLife = false;
   loadMaze(); resetActors();
   state = "ready"; stateT = 0; paused = false; saveClock = 0;
   sfx.start();
@@ -619,6 +621,10 @@ function update(dt) {
   } else modeClock += dt;
   bugs.forEach(b => { if (b.mode === "pen" && playClock >= b.release) b.mode = "leaving"; });
   if (bonus && (bonus.t -= dt) <= 0) bonus = null;
+  if (!extraLife && score >= EXTRA_LIFE_AT) {
+    extraLife = true; lives++; sfx.extraLife();
+    patchGame({ lives, score }, "extra life at " + EXTRA_LIFE_AT);
+  }
 
   player.speed = frightT > 0 ? 8.5 : 7.5;
   advance(player, dt, playerDecide);
