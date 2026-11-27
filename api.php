@@ -12,6 +12,7 @@ declare(strict_types=1);
 //   PUT     /api.php/games/{id}        replace the whole game     body: {"score":500,"lives":2,"level":3}
 //   PATCH   /api.php/games/{id}        update some fields         body: {"score":500}
 //   DELETE  /api.php/games/{id}        end a game -> 204 No Content
+//   HEAD    (any GET above)            same status and headers as GET, but no body
 //   OPTIONS (any of the above)         list the allowed methods in the Allow header
 //
 //   /games/{id} sends an ETag. GET with If-None-Match gives 304 if nothing changed,
@@ -27,7 +28,7 @@ function respond(int $status, mixed $data = null, array $headers = []): never
     // PHP's built-in server has no name for 422, so send the full status line ourselves.
     if ($status === 422) header(($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1') . ' 422 Unprocessable Content');
     foreach ($headers as $name => $value) header("$name: $value");
-    if ($data !== null) echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    if ($data !== null && $_SERVER['REQUEST_METHOD'] !== 'HEAD') echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -97,9 +98,10 @@ $allowed = match (true) {
     $resource === 'games'                  => ['GET', 'PUT', 'PATCH', 'DELETE'],
     default => fail(404, $path === '' ? 'Try /scores or /games.' : "Nothing lives at /$path."),
 };
-$allow = implode(', ', [...$allowed, 'OPTIONS']);
+$allow = implode(', ', [...$allowed, 'HEAD', 'OPTIONS']);
 
 if ($method === 'OPTIONS') respond(204, null, ['Allow' => $allow]);
+if ($method === 'HEAD') $method = 'GET';
 if (!in_array($method, $allowed, true)) {
     $where = $id === null ? "/$resource" : "/$resource/{id}";
     fail(405, "$where does not support $method.", ['Allow' => $allow]);

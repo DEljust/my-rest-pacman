@@ -105,7 +105,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
   .api-log .note { grid-column: 2 / -1; color: var(--color-muted); }
   .m-GET { color: var(--color-get); } .m-POST { color: var(--color-post); }
   .m-PUT { color: var(--color-put); } .m-PATCH { color: var(--color-patch); }
-  .m-DELETE { color: var(--color-delete); } .m-OPTIONS { color: var(--color-muted); }
+  .m-DELETE { color: var(--color-delete); } .m-OPTIONS, .m-HEAD { color: var(--color-muted); }
   .s-2 { color: var(--color-ok); } .s-4 { color: var(--color-warn); } .s-5, .s-0 { color: var(--color-err); }
   .api-detail {
     padding: var(--space-12); border-top: 2px solid var(--color-border); max-height: 360px; overflow-y: auto;
@@ -178,7 +178,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
         <option value="">Pick an experiment…</option>
       </select>
       <select id="try-method" aria-label="HTTP method">
-        <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>OPTIONS</option>
+        <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
       </select>
       <input id="try-path" value="/scores" aria-label="Path">
       <button type="submit">SEND</button>
@@ -305,6 +305,7 @@ const METHOD_INFO = {
   PATCH: "PATCH changes only the fields you send. Everything else stays the same.",
   DELETE: "DELETE removes the resource. Sending it again gives 404, because it is already gone.",
   OPTIONS: "OPTIONS asks which methods a URL supports. The answer is in the Allow header.",
+  HEAD: "HEAD is GET without the body. You get the same status and headers, so it is a cheap way to check if something exists or changed.",
 };
 const STATUS_INFO = {
   200: "200 OK: it worked, and the response body has the result.",
@@ -329,6 +330,7 @@ const LESSONS = [
   ["Send broken JSON", "POST", "/scores", '{"name": "ABC", ', "400: the server could not even read the body."],
   ["Use the wrong method", "DELETE", "/scores", "", "405, plus an Allow header listing the methods that do work."],
   ["Ask what is allowed", "OPTIONS", "/games/{id}", "", "204 with no body. Look at the Allow header."],
+  ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
   ["Visit a URL that does not exist", "GET", "/nope", "", "404 Not Found."],
   ["List running games", "GET", "/games", "", "Start a game first, then send this. Your game is in the list."],
   ["Read your current game", "GET", "/games/{id}", "", "Start a game first. GET is safe: send it as often as you like."],
@@ -408,7 +410,7 @@ function renderDetail(e) {
   const statusInfo = STATUS_INFO[e.status] || (e.status >= 500 ? "5xx: something broke on the server." : "");
   const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
   const extra = Object.entries(e.reqHeaders).filter(([k]) => k !== "Accept" && k !== "Content-Type").map(([k, v]) => `-H ${quote(`${k}: ${v}`)}`);
-  const curl = ["curl -i", e.method !== "GET" && `-X ${e.method}`, quote(e.fullUrl), ...extra,
+  const curl = [e.method === "HEAD" ? "curl -I" : "curl -i", !["GET", "HEAD"].includes(e.method) && `-X ${e.method}`, quote(e.fullUrl), ...extra,
                 e.reqBody && `-H 'Content-Type: application/json' -d ${quote(e.reqBody)}`].filter(Boolean).join(" ");
   box.replaceChildren(head, status,
     el("p", "", METHOD_INFO[e.method] || ""), el("p", "", statusInfo),
