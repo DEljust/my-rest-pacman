@@ -24,7 +24,7 @@ The game talks to `api.php` while you play:
 |---|---|---|---|
 | `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer | 200 |
 | `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional | 201 |
-| `GET` | `/api.php/games` | List running games | 200 |
+| `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header | 200 |
 | `POST` | `/api.php/games` | Start a game, returns a `Location` header. Body is optional: `{"lives":3}` | 201 |
 | `GET` | `/api.php/games/{id}` | Read one game | 200 |
 | `PUT` | `/api.php/games/{id}` | Replace the whole game: `{"score":500,"lives":2,"level":3}` | 200 |

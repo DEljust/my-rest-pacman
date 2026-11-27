@@ -5,7 +5,7 @@ declare(strict_types=1);
 //
 //   GET     /api.php/scores            list the top high scores   query: ?limit=3 (1-5)
 //   POST    /api.php/scores            add a high score           body: {"name":"ABC","score":1200,"level":2}
-//   GET     /api.php/games             list running games
+//   GET     /api.php/games             list running games         query: ?limit=10&offset=20, total in X-Total-Count
 //   POST    /api.php/games             start a game -> 201 + Location header
 //                                      body (optional): {"score":0,"lives":3,"level":1}
 //   GET     /api.php/games/{id}        read one game
@@ -150,7 +150,12 @@ if ($resource === 'scores') {
 // ---------- /games ----------
 if ($id === null) {
     if ($method === 'GET') {
-        respond(200, array_values(with_store('games.json', fn($g) => [$g, $g])));
+        $limit  = $_GET['limit'] ?? '20';
+        $offset = $_GET['offset'] ?? '0';
+        if (!is_string($limit) || !preg_match('/^([1-9]|1\d|20)$/', $limit)) fail(400, '"limit" must be a number from 1 to 20.');
+        if (!is_string($offset) || !preg_match('/^\d{1,6}$/', $offset)) fail(400, '"offset" must be a whole number of 0 or more.');
+        $games = array_values(with_store('games.json', fn($g) => [$g, $g]));
+        respond(200, array_slice($games, (int) $offset, (int) $limit), ['X-Total-Count' => (string) count($games)]);
     }
     // POST: the body is optional; any field left out gets its default.
     $start = array_intersect_key($body ?? [], array_flip(GAME_FIELDS));

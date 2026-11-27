@@ -338,6 +338,7 @@ const LESSONS = [
   ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
   ["Visit a URL that does not exist", "GET", "/nope", "", "404 Not Found."],
   ["List running games", "GET", "/games", "", "Start a game first, then send this. Your game is in the list."],
+  ["Page through games", "GET", "/games?limit=1&offset=0", "", "One game per page. X-Total-Count says how many there are, so raise offset to see the next one."],
   ["Read your current game", "GET", "/games/{id}", "", "Start a game first. GET is safe: send it as often as you like."],
   ["Change one field with PATCH", "PATCH", "/games/{id}", '{"lives":9}', "Only lives changes. Watch the game: you now have 9 lives on the server, but not on screen."],
   ["PUT with a missing field", "PUT", "/games/{id}", '{"score":10}', "422: PUT replaces everything, so it needs every field."],
@@ -368,7 +369,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
     // PHP's dev server doesn't know the name for 422, so fill it in
     entry.statusText = res.status === 422 ? "Unprocessable Content" : res.statusText;
     lastEtag = res.headers.get("etag") || lastEtag;
-    for (const h of ["content-type", "location", "allow", "etag", "retry-after"]) {
+    for (const h of ["content-type", "location", "allow", "etag", "retry-after", "x-total-count"]) {
       const v = res.headers.get(h);
       if (v) entry.resHeaders[h] = v;
     }
