@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Chip Chase REST API
 //
 //   GET     /api.php/scores            list the top high scores   query: ?limit=3 (1-5)
-//   POST    /api.php/scores            add a high score           body: {"name":"ABC","score":1200}
+//   POST    /api.php/scores            add a high score           body: {"name":"ABC","score":1200,"level":2}
 //   GET     /api.php/games             list running games
 //   POST    /api.php/games             start a game -> 201 + Location header
 //                                      body (optional): {"score":0,"lives":3,"level":1}
@@ -135,8 +135,10 @@ if ($resource === 'scores') {
     $name  = $body['name'] ?? null;
     $score = $body['score'] ?? null;
     if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
+    $level = $body['level'] ?? 1;
     if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
-    $entry = ['name' => $name, 'score' => $score];
+    if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
+    $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
     with_store('scores.json', function ($s) use ($entry) {
         $s[] = $entry;
         usort($s, fn($a, $b) => $b['score'] <=> $a['score']);

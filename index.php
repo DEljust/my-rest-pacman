@@ -52,6 +52,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
   ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-8); }
   li { display: flex; justify-content: space-between; }
   li.empty { color: var(--color-muted); }
+  li small { font-size: 8px; color: var(--color-muted); }
   .keys { color: var(--color-muted); display: grid; gap: var(--space-8); margin: 0; }
   .keys b { color: var(--color-text); font-weight: normal; }
   #entry {
@@ -152,7 +153,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
       <ol id="scores">
         <?php if (!$scores): ?><li class="empty">NO SCORES YET</li><?php endif; ?>
         <?php foreach ($scores as $s): ?>
-          <li><span><?= htmlspecialchars((string) $s['name']) ?></span><span><?= (int) $s['score'] ?></span></li>
+          <li><span><?= htmlspecialchars((string) $s['name']) ?> <small>L<?= (int) ($s['level'] ?? 1) ?></small></span><span><?= (int) $s['score'] ?></span></li>
         <?php endforeach; ?>
       </ol>
     </section>
@@ -740,7 +741,8 @@ function renderScores() {
   }
   for (const s of scores) {
     const li = document.createElement("li"), n = document.createElement("span"), v = document.createElement("span");
-    n.textContent = s.name; v.textContent = s.score; li.append(n, v); ol.append(li);
+    n.append(s.name + " ", el("small", "", "L" + (s.level || 1)));
+    v.textContent = s.score; li.append(n, v); ol.append(li);
   }
 }
 function gameOver() {
@@ -756,7 +758,7 @@ entry.querySelector("form").addEventListener("submit", async e => {
   e.preventDefault();
   entry.classList.remove("open");
   const name = nameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "AAA";
-  const saved = await api("POST", "/scores", { name, score }, "save your high score");
+  const saved = await api("POST", "/scores", { name, score, level }, "save your high score");
   if (saved.status === 201) loadScores("refresh the list");
 });
 async function loadScores(note) {
