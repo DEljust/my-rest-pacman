@@ -164,6 +164,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
         <span><b>P</b> PAUSE</span>
         <span><b>M</b> MUTE</span>
         <span>SWIPE ON MOBILE</span>
+        <span>GAMEPADS WORK TOO</span>
       </p>
     </section>
   </aside>
@@ -716,6 +717,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  pollGamepad();
   update(dt);
   draw();
   requestAnimationFrame(frame);
@@ -763,6 +765,7 @@ function steer(d) {
   player.want = d;
   if (player.dir && d === OPP[player.dir]) reverse(player);
 }
+function toggleMute() { muted = !muted; store.set("chipchase.muted", muted ? "1" : "0"); }
 function startKey() { if (state === "title" || (state === "over" && !entryOpen())) newGame(); }
 addEventListener("keydown", e => {
   if (e.target.closest("input, textarea, select")) return;
@@ -770,8 +773,28 @@ addEventListener("keydown", e => {
   if (KEYS[k]) { e.preventDefault(); steer(KEYS[k]); }
   else if (k === "enter" || k === " ") { e.preventDefault(); startKey(); }
   else if (k === "p" && state === "play") paused = !paused;
-  else if (k === "m") { muted = !muted; store.set("chipchase.muted", muted ? "1" : "0"); }
+  else if (k === "m") toggleMute();
 });
+let padHeld = {};
+function pollGamepad() {
+  const pad = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
+  if (!pad) return;
+  const btn = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
+  const [ax = 0, ay = 0] = pad.axes;
+  const now = {
+    up: btn(12) || ay < -0.5, down: btn(13) || ay > 0.5,
+    left: btn(14) || ax < -0.5, right: btn(15) || ax > 0.5,
+    start: btn(0) || btn(9), mute: btn(8),
+  };
+  const pressed = k => now[k] && !padHeld[k];
+  for (const d of ["up", "down", "left", "right"]) if (pressed(d)) steer(d);
+  if (pressed("start")) {
+    if (state === "play") paused = !paused;
+    else startKey();
+  }
+  if (pressed("mute")) toggleMute();
+  padHeld = now;
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") paused = true; });
 addEventListener("blur", () => { if (state === "play") paused = true; });
 let touch = null;
