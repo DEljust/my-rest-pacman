@@ -455,7 +455,7 @@ function resetActors() {
   frightT = 0; playClock = 0; modeClock = 0; popups = [];
 }
 function newGame() {
-  score = 0; lives = 8; level = 1;
+  score = 0; lives = 3; level = 1;
   loadMaze(); resetActors();
   state = "ready"; stateT = 0; paused = false; saveClock = 0;
   sfx.start();
