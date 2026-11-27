@@ -203,7 +203,7 @@ const MAP = [
   "####.###.#.###.####",
   "####.#.......#.####",
   "####.#.##-##.#.####",
-  "#......#EEE#......#",
+  " ......#EEE#...... ",
   "####.#.#####.#.####",
   "####.#.......#.####",
   "####.#.#####.#.####",
@@ -471,7 +471,8 @@ function newGame() {
 
 // ---------- movement ----------
 function wall(x, y, door) {
-  if (x < 0 || y < 0 || x >= W || y >= H) return true;
+  x = (x + W) % W;
+  if (y < 0 || y >= H) return true;
   const c = grid[y][x];
   return c === "#" || (c === "-" && !door);
 }
@@ -492,7 +493,7 @@ function advance(e, dt, decide) {
   if (!e.dir) { decide(e); if (!e.dir) return; }
   e.t += e.speed * dt;
   while (e.t >= 1) {
-    e.x = e.tx; e.y = e.ty; e.t -= 1;
+    e.x = (e.tx + W) % W; e.y = e.ty; e.t -= 1;
     decide(e);
     if (!e.dir) { e.t = 0; break; }
   }
