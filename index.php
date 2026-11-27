@@ -707,7 +707,7 @@ function draw() {
     midText("TO ZAP THEM.", 13, C.power);
     if (blink) midText("PRESS ENTER", 16, C.chip);
   }
-  if (state === "ready") midText("READY!", 11, C.chip);
+  if (state === "ready") { midText("LEVEL " + level, 7, C.text); midText("READY!", 11, C.chip); }
   if (state === "clear" && blink) midText("LEVEL CLEAR!", 11, C.player);
   if (state === "over") { midText("GAME OVER", 11, "#ff4d6d"); if (blink && !entryOpen()) midText("PRESS ENTER", 13, C.chip); }
   if (paused) midText("PAUSED", 11, C.text);
