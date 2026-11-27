@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+$dir = sys_get_temp_dir() . '/chipchase-test-' . bin2hex(random_bytes(4));
+mkdir($dir);
+copy(__DIR__ . '/../api.php', "$dir/api.php");
+
+$port   = 8800 + random_int(0, 99);
+$server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $dir], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+register_shutdown_function(function () use ($server, $dir) {
+    proc_terminate($server);
+    array_map('unlink', glob("$dir/*"));
+    rmdir($dir);
+});
+for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100000);
+
+function call(string $method, string $path, ?string $body = null, array $headers = []): array
+{
+    global $port;
+    if ($body !== null && !array_filter(array_keys($headers), fn($h) => strcasecmp($h, 'Content-Type') === 0)) {
+        $headers['Content-Type'] = 'application/json';
+    }
+    $lines = [];
+    foreach ($headers as $k => $v) $lines[] = "$k: $v";
+    $ctx = stream_context_create(['http' => [
+        'method' => $method, 'header' => implode("\r\n", $lines), 'content' => $body ?? '',
+        'ignore_errors' => true, 'follow_location' => 0,
+    ]]);
+    $res = file_get_contents("http://127.0.0.1:$port/api.php$path", false, $ctx);
+    $status = (int) explode(' ', $http_response_header[0])[1];
+    $head = [];
+    foreach (array_slice($http_response_header, 1) as $h) {
+        [$k, $v] = array_map('trim', explode(':', $h, 2)) + [1 => ''];
+        $head[strtolower($k)] = $v;
+    }
+    return [$status, $head, json_decode((string) $res, true), (string) $res];
+}
+
+$failed = 0;
+$passed = 0;
+function check(string $name, bool $ok): void
+{
+    global $failed, $passed;
+    $ok ? $passed++ : $failed++;
+    echo ($ok ? 'ok   ' : 'FAIL ') . $name . PHP_EOL;
+}
+
+[$s, $h, $b] = call('GET', '/scores');
+check('GET /scores starts empty', $s === 200 && $b === []);
+
+[$s] = call('GET', '/scores?limit=99');
+check('bad limit gives 400', $s === 400);
+
+[$s, , $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
+check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'] === 2);
+
+[$s] = call('POST', '/scores', '{"name":"toolong","score":-5}');
+check('invalid score gives 422', $s === 422);
+
+[$s] = call('POST', '/scores', '{"name":');
+check('broken JSON gives 400', $s === 400);
+
+[$s] = call('POST', '/scores', '{"name":"ABC","score":1}', ['Content-Type' => 'text/plain']);
+check('wrong content type gives 415', $s === 415);
+
+[$s, $h] = call('DELETE', '/scores');
+check('DELETE /scores gives 405 with Allow', $s === 405 && str_contains($h['allow'] ?? '', 'GET'));
+
+[$s, $h] = call('OPTIONS', '/games');
+check('OPTIONS lists methods', $s === 204 && ($h['allow'] ?? '') === 'GET, POST, HEAD, OPTIONS');
+
+[$s, , , $raw] = call('HEAD', '/scores');
+check('HEAD has no body', $s === 200 && $raw === '');
+
+[$s] = call('GET', '/nope');
+check('unknown URL gives 404', $s === 404);
+
+[$s, $h, $game] = call('POST', '/games', '{"lives":5}');
+check('POST /games gives 201 and Location', $s === 201 && str_ends_with($h['location'] ?? '', '/games/' . $game['id']));
+check('POST /games keeps defaults', $game['lives'] === 5 && $game['score'] === 0 && $game['level'] === 1);
+$path = '/games/' . $game['id'];
+
+[$s, $h, $b] = call('GET', '/games?limit=1');
+check('GET /games pages with X-Total-Count', $s === 200 && count($b) === 1 && ($h['x-total-count'] ?? '') === '1');
+
+[$s, $h] = call('GET', $path);
+$etag = $h['etag'] ?? '';
+check('GET game sends an ETag', $s === 200 && $etag !== '');
+
+[$s] = call('GET', $path, null, ['If-None-Match' => $etag]);
+check('matching If-None-Match gives 304', $s === 304);
+
+[$s, , $b] = call('PATCH', $path, '{"score":900}', ['If-Match' => $etag]);
+check('PATCH changes one field', $s === 200 && $b['score'] === 900 && $b['lives'] === 5);
+
+[$s] = call('PATCH', $path, '{"score":1}', ['If-Match' => $etag]);
+check('stale If-Match gives 412', $s === 412);
+
+[$s] = call('PUT', $path, '{"score":10}');
+check('PUT with a missing field gives 422', $s === 422);
+
+[$s, , $b] = call('PUT', $path, '{"score":10,"lives":1,"level":3}');
+check('PUT replaces the game', $s === 200 && $b['level'] === 3 && $b['lives'] === 1);
+
+[$s] = call('DELETE', $path);
+check('DELETE gives 204', $s === 204);
+
+[$s] = call('DELETE', $path);
+check('second DELETE gives 404', $s === 404);
+
+for ($i = 0; $i < 4; $i++) call('POST', '/scores', '{"name":"RL","score":1}');
+[$s, $h] = call('POST', '/scores', '{"name":"RL","score":1}');
+check('sixth score in a minute gives 429 with Retry-After', $s === 429 && (int) ($h['retry-after'] ?? 0) > 0);
+
+echo PHP_EOL . "$passed passed, $failed failed" . PHP_EOL;
+exit($failed ? 1 : 0);
