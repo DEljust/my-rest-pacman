@@ -54,6 +54,10 @@ check('bad limit gives 400', $s === 400);
 [$s, , $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
 check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'] === 2);
 
+[$s, $h] = call('GET', '/scores');
+[$s2] = call('GET', '/scores', null, ['If-None-Match' => $h['etag'] ?? '']);
+check('GET /scores with its ETag gives 304', $s === 200 && $s2 === 304);
+
 [$s] = call('POST', '/scores', '{"name":"toolong","score":-5}');
 check('invalid score gives 422', $s === 422);
 
