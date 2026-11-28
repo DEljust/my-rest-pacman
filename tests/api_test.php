@@ -63,6 +63,12 @@ check('broken JSON gives 400', $s === 400);
 [$s] = call('POST', '/scores', '{"name":"ABC","score":1}', ['Content-Type' => 'text/plain']);
 check('wrong content type gives 415', $s === 415);
 
+[$s] = call('POST', '/scores', '{"name":"' . str_repeat('A', 2000) . '"}');
+check('huge body gives 413', $s === 413);
+
+[, $h] = call('GET', '/scores');
+check('responses send Cache-Control: no-cache', ($h['cache-control'] ?? '') === 'no-cache');
+
 [$s, $h] = call('DELETE', '/scores');
 check('DELETE /scores gives 405 with Allow', $s === 405 && str_contains($h['allow'] ?? '', 'GET'));
 
