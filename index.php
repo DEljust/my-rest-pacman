@@ -198,7 +198,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
       <button type="submit">SEND</button>
       <input id="try-header" aria-label="Extra header" placeholder='Extra header (optional), e.g. If-Match: "abc123"'>
       <textarea id="try-body" aria-label="JSON body" placeholder='JSON body, e.g. {"name":"ABC","score":500}'></textarea>
-      <span id="try-hint" class="hint">Pick an experiment above, or write your own request.</span>
+      <span id="try-hint" class="hint">Pick an experiment above, or write your own request. Ctrl+Enter in the body sends it.</span>
     </form>
   </section>
 
@@ -462,6 +462,9 @@ lessonSelect.addEventListener("change", () => {
   document.getElementById("try-body").value = body;
   document.getElementById("try-header").value = header.replace("{etag}", lastEtag || "{etag}");
   document.getElementById("try-hint").textContent = "What to notice: " + notice;
+});
+document.getElementById("try-body").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.target.form.requestSubmit(); }
 });
 document.getElementById("api-try").addEventListener("submit", e => {
   e.preventDefault();
