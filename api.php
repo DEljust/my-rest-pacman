@@ -16,7 +16,7 @@ declare(strict_types=1);
 //   OPTIONS (any of the above)         list the allowed methods in the Allow header
 //
 //   /games/{id} sends an ETag. GET with If-None-Match gives 304 if nothing changed,
-//   PUT/PATCH with If-Match gives 412 if the game changed since you read it.
+//   PUT/PATCH/DELETE with If-Match gives 412 if the game changed since you read it.
 //
 //   Every response sends Cache-Control: no-cache, so browsers always check with the server.
 
@@ -217,9 +217,12 @@ if ($method === 'PUT' || $method === 'PATCH') {
 }
 
 // DELETE
-$found = with_store('games.json', function ($g) use ($id) {
+$ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
+$found = with_store('games.json', function ($g) use ($id, $ifMatch) {
     if (!isset($g[$id])) return [$g, false];
+    if ($ifMatch !== null && $ifMatch !== etag($g[$id])) return [$g, null];
     unset($g[$id]);
     return [$g, true];
 });
+if ($found === null) fail(412, 'The game changed since you read it, so it was not deleted. GET it again for the new ETag.');
 $found ? respond(204) : fail(404, $notFound);
