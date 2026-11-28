@@ -124,7 +124,8 @@ if ($resource === 'scores') {
     }
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     $wait = with_store('ratelimit.json', function ($r) use ($ip) {
-        $recent = array_values(array_filter($r[$ip] ?? [], fn($t) => $t > time() - RATE_WINDOW));
+        $r = array_filter(array_map(fn($ts) => array_values(array_filter($ts, fn($t) => $t > time() - RATE_WINDOW)), $r));
+        $recent = $r[$ip] ?? [];
         if (count($recent) >= RATE_LIMIT) return [$r, $recent[0] + RATE_WINDOW - time()];
         $r[$ip] = [...$recent, time()];
         return [$r, 0];
