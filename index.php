@@ -802,7 +802,7 @@ async function loadScores(note) {
 // ---------- input ----------
 const KEYS = { arrowup: "up", arrowdown: "down", arrowleft: "left", arrowright: "right", w: "up", s: "down", a: "left", d: "right" };
 function steer(d) {
-  if (state !== "play" && state !== "ready") return;
+  if (paused || (state !== "play" && state !== "ready")) return;
   player.want = d;
   if (player.dir && d === OPP[player.dir]) reverse(player);
 }
