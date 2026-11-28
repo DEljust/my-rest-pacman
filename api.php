@@ -26,6 +26,7 @@ header('Cache-Control: no-cache');
 const GAME_FIELDS = ['score', 'lives', 'level'];
 const RATE_LIMIT  = 5;
 const RATE_WINDOW = 60;
+const MAX_BODY    = 1024;
 
 function respond(int $status, mixed $data = null, array $headers = []): never
 {
@@ -93,6 +94,7 @@ $body   = json_decode($raw, true);
 
 $type   = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
 
+if (strlen($raw) > MAX_BODY) fail(413, 'The body is too big. Keep it under ' . MAX_BODY . ' bytes.');
 if ($raw !== '' && $type !== 'application/json') {
     fail(415, 'Send the body as JSON with the header "Content-Type: application/json".');
 }
