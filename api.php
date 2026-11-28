@@ -17,8 +17,11 @@ declare(strict_types=1);
 //
 //   /games/{id} sends an ETag. GET with If-None-Match gives 304 if nothing changed,
 //   PUT/PATCH with If-Match gives 412 if the game changed since you read it.
+//
+//   Every response sends Cache-Control: no-cache, so browsers always check with the server.
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-cache');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
 const RATE_LIMIT  = 5;
