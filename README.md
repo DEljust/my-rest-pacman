@@ -16,13 +16,14 @@ php -S localhost:8000
 
 Then open http://localhost:8000 and press **Enter**.
 
-**Controls:** arrows or WASD to move, P to pause, M to mute, swipe on mobile. Gamepads work too: d-pad or left stick to move, A or Start to play and pause, Select to mute.
+**Controls:** arrows or WASD to move, P to pause, M to mute, swipe on mobile and tap to pause. Gamepads work too: d-pad or left stick to move, A or Start to play and pause, Select to mute.
 
 ### How to play
 
 - Every chip is 10 points and every battery is 50. A battery turns the bugs blue for a few seconds, and each one you catch is worth double the last: 200, 400, 800, 1600.
 - A floppy disk shows up under the bug pen after 70 and 170 chips. Grab it before it blinks out for 100 to 2000 points, more on later levels.
 - The side tunnels wrap around to the other side of the maze.
+- The bar at the bottom of the maze shows how much battery time is left.
 - You start with 3 lives and get one more at 10,000 points.
 - Bugs get faster and leave their pen sooner on every level.
 - The game pauses by itself when you switch tabs. Mute is remembered between visits.
@@ -33,7 +34,7 @@ The game talks to `api.php` while you play:
 
 | Method | Path | What it does | Success |
 |---|---|---|---|
-| `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer | 200 |
+| `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer. Sends an `ETag` | 200 |
 | `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional | 201 |
 | `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header | 200 |
 | `POST` | `/api.php/games` | Start a game, returns a `Location` header. Body is optional: `{"lives":3}` | 201 |
@@ -44,14 +45,14 @@ The game talks to `api.php` while you play:
 | `HEAD` | any `GET` above | Same status and headers as `GET`, but no body | 200 |
 | `OPTIONS` | any of the above | List the allowed methods in the `Allow` header | 204 |
 
-Bodies must be JSON and sent with `Content-Type: application/json`.
+Bodies must be JSON, at most 1 KB, and sent with `Content-Type: application/json`. Every response sends `Cache-Control: no-cache`, so the browser always checks with the server first.
 
-`/games/{id}` also sends an `ETag` header, a short fingerprint of the game. Send it back to make a request conditional:
+`GET /scores` and `/games/{id}` also send an `ETag` header, a short fingerprint of the data. Send it back to make a request conditional:
 
 | Header | On | What happens |
 |---|---|---|
-| `If-None-Match: "<etag>"` | `GET` | `304 Not Modified` with no body if the game has not changed |
-| `If-Match: "<etag>"` | `PUT`, `PATCH` | `412 Precondition Failed` if someone changed the game since you read it |
+| `If-None-Match: "<etag>"` | `GET` | `304 Not Modified` with no body if nothing has changed. Also takes `*` or a comma-separated list |
+| `If-Match: "<etag>"` | `PUT`, `PATCH`, `DELETE` | `412 Precondition Failed` if someone changed the game since you read it |
 
 Errors always come back as JSON, like `{"error": "..."}`:
 
@@ -61,6 +62,7 @@ Errors always come back as JSON, like `{"error": "..."}`:
 | `404` | Nothing lives at that URL, or the game id does not exist |
 | `405` | The URL does not support that method. The `Allow` header lists the ones it does |
 | `412` | Your `If-Match` ETag is out of date |
+| `413` | The body is bigger than 1 KB |
 | `415` | You sent a body without `Content-Type: application/json` |
 | `422` | The JSON is valid, but the data breaks a rule (a negative score, PUT with a missing field) |
 | `429` | You saved more than 5 high scores in a minute. Wait for the seconds in `Retry-After` |
@@ -89,11 +91,11 @@ At the bottom of the inspector, **Pick an experiment** fills in a ready-made req
 4. **Methods a URL allows.** `DELETE /scores` gives 405. `OPTIONS /games/{id}` tells you what is allowed.
 5. **PUT vs PATCH.** PATCH with only `{"lives":9}` keeps everything else. PUT with only `{"score":10}` is refused, because PUT replaces the whole game.
 6. **Idempotency.** Send the same PUT twice: same result. Send the same DELETE twice: 204, then 404. Send the same POST twice: two new things.
-7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game.
-8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Save 6 scores in a minute and get 429 with `Retry-After`.
+7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game. DELETE with an old `If-Match` is refused the same way.
+8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Save 6 scores in a minute and get 429 with `Retry-After`.
 9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop.
 
-The inspector has a method filter at the top and a **COPY** button under every curl command.
+The inspector has a method filter at the top and a **COPY** button under every curl command. Press Ctrl+Enter (Cmd+Enter on Mac) in the body box to send.
 
 Then try it outside the browser with curl:
 
