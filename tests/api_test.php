@@ -108,6 +108,24 @@ check('PUT with a missing field gives 422', $s === 422);
 [$s, , $b] = call('PUT', $path, '{"score":10,"lives":1,"level":3}');
 check('PUT replaces the game', $s === 200 && $b['level'] === 3 && $b['lives'] === 1);
 
+[, $h] = call('GET', $path);
+$etag = $h['etag'] ?? '';
+[$s] = call('GET', $path, null, ['If-None-Match' => 'W/"nope", W/' . $etag]);
+check('If-None-Match list with a weak tag gives 304', $s === 304);
+
+[$s] = call('GET', $path, null, ['If-None-Match' => '*']);
+check('If-None-Match * gives 304', $s === 304);
+
+[$s] = call('DELETE', $path, null, ['If-Match' => '"stale"']);
+check('DELETE with a stale If-Match gives 412', $s === 412);
+
+[, $h] = call('GET', $path);
+[$s] = call('DELETE', $path, null, ['If-Match' => $h['etag'] ?? '']);
+check('DELETE with a fresh If-Match gives 204', $s === 204);
+
+[$s, $h, $game] = call('POST', '/games');
+$path = '/games/' . $game['id'];
+
 [$s] = call('DELETE', $path);
 check('DELETE gives 204', $s === 204);
 
