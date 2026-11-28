@@ -171,6 +171,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
         <span><b>P</b> PAUSE</span>
         <span><b>M</b> MUTE</span>
         <span>SWIPE ON MOBILE</span>
+        <span>TAP TO PAUSE</span>
         <span>GAMEPADS WORK TOO</span>
       </p>
     </section>
@@ -844,7 +845,10 @@ cv.addEventListener("touchend", e => {
   if (!touch) return;
   const t = e.changedTouches[0], dx = t.clientX - touch.clientX, dy = t.clientY - touch.clientY;
   touch = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return startKey();
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) {
+    if (state === "play") paused = !paused;
+    return startKey();
+  }
   steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
 });
 
