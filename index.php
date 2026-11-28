@@ -488,7 +488,7 @@ const putGame = note => gameCall(() => gamePath && api("PUT", gamePath, { score,
 // ---------- state ----------
 let grid, chipsLeft, chipsTotal, player, bugs, popups = [], bonus = null;
 let score = 0, lives = 3, level = 1, state = "title", stateT = 0, clock = 0;
-let frightT = 0, combo = 0, modeClock = 0, playClock = 0, paused = false, extraLife = false;
+let frightT = 0, frightMax = 1, combo = 0, modeClock = 0, playClock = 0, paused = false, extraLife = false;
 const EXTRA_LIFE_AT = 10000;
 let scores = SCORES.slice();
 
@@ -573,7 +573,7 @@ function eat(x, y) {
   if (chipsLeft === 0 && state === "play") { state = "clear"; stateT = 0; sfx.clear(); }
 }
 function powerUp() {
-  frightT = Math.max(2.5, 8 - level);
+  frightT = frightMax = Math.max(2.5, 8 - level);
   combo = 0;
   bugs.forEach(b => { if (b.mode === "active") { if (!b.fright) reverse(b); b.fright = true; } });
   sfx.power();
@@ -733,6 +733,10 @@ function draw() {
   text("HI " + String(hi).padStart(6, "0"), W * T - 4, 4, C.text, "right");
   for (let i = 0; i < lives - (state === "title" ? 0 : 1); i++)
     drawSprite(ROBOT[0], 4 + i * 12, TOP + H * T + 4, { X: C.player, K: C.black, W: C.power }, 1);
+  if (frightT > 0) {
+    ctx.fillStyle = frightT < 2 && blink ? C.white : C.power;
+    ctx.fillRect(W * T / 2 - 32, TOP + H * T + 6, Math.ceil(64 * frightT / frightMax), 4);
+  }
   text((muted ? "MUTE  " : "") + "LV " + level, W * T - 4, TOP + H * T + 4, C.muted, "right");
 
   if (state === "title") {
