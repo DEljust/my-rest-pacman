@@ -756,7 +756,7 @@ function draw() {
   if (paused) {
     ctx.fillStyle = "rgb(7 4 15 / .6)"; ctx.fillRect(0, TOP, W * T, H * T);
     midText("PAUSED", 10, C.text);
-    if (blink) midText("PRESS P", 12, C.chip);
+    if (blink) midText(matchMedia("(pointer: coarse)").matches ? "TAP TO PLAY" : "PRESS P", 12, C.chip);
   }
 }
 
