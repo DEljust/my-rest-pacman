@@ -148,6 +148,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
         <span>NEW HIGH SCORE!</span>
         <input id="name" maxlength="3" autocomplete="off" placeholder="AAA" aria-label="Your initials">
         <button type="submit">SAVE</button>
+        <small>ESC TO SKIP</small>
       </form>
     </div>
   </div>
@@ -794,6 +795,9 @@ entry.querySelector("form").addEventListener("submit", async e => {
   const name = nameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "AAA";
   const saved = await api("POST", "/scores", { name, score, level }, "save your high score");
   if (saved.status === 201) loadScores("refresh the list");
+});
+nameInput.addEventListener("keydown", e => {
+  if (e.key === "Escape") { entry.classList.remove("open"); nameInput.blur(); }
 });
 async function loadScores(note) {
   const r = await api("GET", "/scores", null, note);
