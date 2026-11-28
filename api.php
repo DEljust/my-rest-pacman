@@ -78,6 +78,15 @@ function etag(array $game): string
     return '"' . substr(md5(json_encode($game)), 0, 12) . '"';
 }
 
+// If-None-Match can be "*" or a comma-separated list, and tags may carry a W/ (weak) prefix.
+function etag_listed(?string $header, string $tag): bool
+{
+    if ($header === null) return false;
+    if (trim($header) === '*') return true;
+    $tags = array_map(fn($t) => preg_replace('/^W\//', '', trim($t)), explode(',', $header));
+    return in_array($tag, $tags, true);
+}
+
 // Check that every given field is a whole number of 0 or more, or fail with 422.
 function check_counts(array $fields): void
 {
@@ -184,7 +193,7 @@ if ($method === 'GET') {
     $game = with_store('games.json', fn($g) => [$g, $g[$id] ?? null]);
     if (!$game) fail(404, $notFound);
     $tag = etag($game);
-    if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? null) === $tag) respond(304, null, ['ETag' => $tag]);
+    if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $tag)) respond(304, null, ['ETag' => $tag]);
     respond(200, $game, ['ETag' => $tag]);
 }
 
