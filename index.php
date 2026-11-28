@@ -666,6 +666,7 @@ function update(dt) {
   if (bonus && (bonus.t -= dt) <= 0) bonus = null;
   if (!extraLife && score >= EXTRA_LIFE_AT) {
     extraLife = true; lives++; sfx.extraLife();
+    popups.push({ x: player.x, y: player.y - 1, text: "1UP", t: 1.5 });
     patchGame({ lives, score }, "extra life at " + EXTRA_LIFE_AT);
   }
 
