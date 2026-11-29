@@ -799,14 +799,16 @@ function gameOver() {
   gameCall(() => gamePath && api("DELETE", gamePath, null, "game over, so delete it"));
   if (score > 0 && (scores.length < 5 || score > scores[scores.length - 1].score)) {
     entry.classList.add("open");
-    nameInput.value = "";
+    nameInput.value = store.get("chipchase.name") || "";
     nameInput.focus();
+    nameInput.select();
   }
 }
 entry.querySelector("form").addEventListener("submit", async e => {
   e.preventDefault();
   entry.classList.remove("open");
   const name = nameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "AAA";
+  store.set("chipchase.name", name);
   const saved = await api("POST", "/scores", { name, score, level }, "save your high score");
   if (saved.status === 201) loadScores("refresh the list");
 });
