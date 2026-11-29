@@ -109,6 +109,9 @@ check('PATCH changes one field', $s === 200 && $b['score'] === 900 && $b['lives'
 [$s] = call('PATCH', $path, '{"score":1}', ['If-Match' => $etag]);
 check('stale If-Match gives 412', $s === 412);
 
+[$s, , $b] = call('PATCH', $path, '{"lifes":9}');
+check('a misspelled field gives 422 naming it', $s === 422 && str_contains($b['error'] ?? '', 'lifes'));
+
 [$s] = call('PUT', $path, '{"score":10}');
 check('PUT with a missing field gives 422', $s === 422);
 
