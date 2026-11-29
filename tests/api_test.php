@@ -118,6 +118,13 @@ check('GET game sends an ETag', $s === 200 && $etag !== '');
 [$s] = call('GET', $path, null, ['If-None-Match' => $etag]);
 check('matching If-None-Match gives 304', $s === 304);
 
+[, $h] = call('GET', $path);
+[$s] = call('GET', $path, null, ['If-Modified-Since' => $h['last-modified'] ?? '']);
+check('If-Modified-Since with Last-Modified gives 304', $s === 304);
+
+[$s] = call('GET', $path, null, ['If-Modified-Since' => 'Mon, 01 Jan 2001 00:00:00 GMT']);
+check('an old If-Modified-Since gives 200', $s === 200);
+
 [$s, , $b] = call('PATCH', $path, '{"score":900}', ['If-Match' => $etag]);
 check('PATCH changes one field', $s === 200 && $b['score'] === 900 && $b['lives'] === 5);
 
