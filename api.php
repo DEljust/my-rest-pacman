@@ -87,6 +87,14 @@ function etag_listed(?string $header, string $tag): bool
     return in_array($tag, $tags, true);
 }
 
+// Pick the game fields out of a body, or fail with 422 if it has any other keys.
+function game_fields(?array $body): array
+{
+    $extra = array_diff(array_keys($body ?? []), GAME_FIELDS);
+    if ($extra) fail(422, 'Unknown field "' . reset($extra) . '". A game only has "score", "lives" and "level".');
+    return $body ?? [];
+}
+
 // Check that every given field is a whole number of 0 or more, or fail with 422.
 function check_counts(array $fields): void
 {
@@ -176,7 +184,7 @@ if ($id === null) {
         respond(200, array_slice($games, (int) $offset, (int) $limit), ['X-Total-Count' => (string) count($games)]);
     }
     // POST: the body is optional; any field left out gets its default.
-    $start = array_intersect_key($body ?? [], array_flip(GAME_FIELDS));
+    $start = game_fields($body);
     check_counts($start);
     $now  = date('c');
     $game = ['id' => bin2hex(random_bytes(4)), ...array_merge(['score' => 0, 'lives' => 3, 'level' => 1], $start),
@@ -201,7 +209,7 @@ if ($method === 'GET') {
 }
 
 if ($method === 'PUT' || $method === 'PATCH') {
-    $changes = array_intersect_key($body ?? [], array_flip(GAME_FIELDS));
+    $changes = game_fields($body);
     if ($method === 'PUT' && count($changes) < count(GAME_FIELDS)) {
         fail(422, 'PUT replaces the whole game, so send all of "score", "lives" and "level". To change only some, use PATCH.');
     }
