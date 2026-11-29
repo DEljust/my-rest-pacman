@@ -131,6 +131,10 @@ $allowed = match (true) {
 $allow = implode(', ', [...$allowed, 'HEAD', 'OPTIONS']);
 
 if ($method === 'OPTIONS') respond(204, null, ['Allow' => $allow]);
+$accept = $_SERVER['HTTP_ACCEPT'] ?? '*/*';
+if (!preg_match('#application/json|application/\*|\*/\*#', $accept)) {
+    fail(406, 'This API only answers in JSON. Send "Accept: application/json" or leave the header out.');
+}
 if ($method === 'HEAD') $method = 'GET';
 if (!in_array($method, $allowed, true)) {
     $where = $id === null ? "/$resource" : "/$resource/{id}";
