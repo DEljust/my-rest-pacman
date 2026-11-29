@@ -16,6 +16,7 @@ declare(strict_types=1);
 //   OPTIONS (any of the above)         list the allowed methods in the Allow header
 //
 //   GET /scores and /games/{id} send an ETag. GET with If-None-Match gives 304 if nothing changed,
+//   /games/{id} also sends Last-Modified, and GET with If-Modified-Since works like If-None-Match.
 //   PUT/PATCH/DELETE with If-Match gives 412 if the game changed since you read it.
 //
 //   Every response sends Cache-Control: no-cache, so browsers always check with the server.
@@ -213,9 +214,13 @@ $notFound = "There is no game with id \"$id\".";
 if ($method === 'GET') {
     $game = with_store('games.json', fn($g) => [$g, $g[$id] ?? null]);
     if (!$game) fail(404, $notFound);
-    $tag = etag($game);
-    if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $tag)) respond(304, null, ['ETag' => $tag]);
-    respond(200, $game, ['ETag' => $tag]);
+    $tag  = etag($game);
+    $head = ['ETag' => $tag, 'Last-Modified' => gmdate('D, d M Y H:i:s', strtotime($game['updated_at'])) . ' GMT'];
+    $inm  = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
+    $ims  = strtotime($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '');
+    if (etag_listed($inm, $tag)) respond(304, null, $head);
+    if ($inm === null && $ims && $ims >= strtotime($game['updated_at'])) respond(304, null, $head);
+    respond(200, $game, $head);
 }
 
 if ($method === 'PUT' || $method === 'PATCH') {
