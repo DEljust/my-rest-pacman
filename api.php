@@ -173,12 +173,14 @@ if ($resource === 'scores') {
     if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
     if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
     $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
-    with_store('scores.json', function ($s) use ($entry) {
+    $rank = with_store('scores.json', function ($s) use ($entry) {
         $s[] = $entry;
         usort($s, fn($a, $b) => $b['score'] <=> $a['score']);
-        return [array_slice($s, 0, 5), null];
+        $top = array_slice($s, 0, 5);
+        $i = array_search($entry, $top, true);
+        return [$top, $i === false ? null : $i + 1];
     });
-    respond(201, $entry);
+    respond(201, [...$entry, 'rank' => $rank]);
 }
 
 // ---------- /games ----------
