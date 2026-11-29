@@ -61,6 +61,9 @@ check('GET /scores with its ETag gives 304', $s === 200 && $s2 === 304);
 [$s] = call('POST', '/scores', '{"name":"toolong","score":-5}');
 check('invalid score gives 422', $s === 422);
 
+[$s] = call('POST', '/scores', '[1, 2, 3]');
+check('a JSON list instead of an object gives 422', $s === 422);
+
 [$s] = call('POST', '/scores', '{"name":');
 check('broken JSON gives 400', $s === 400);
 
