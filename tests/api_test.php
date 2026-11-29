@@ -5,7 +5,9 @@ $dir = sys_get_temp_dir() . '/chipchase-test-' . bin2hex(random_bytes(4));
 mkdir($dir);
 copy(__DIR__ . '/../api.php', "$dir/api.php");
 
-$port   = 8800 + random_int(0, 99);
+$probe = stream_socket_server('tcp://127.0.0.1:0');
+$port  = (int) substr(strrchr(stream_socket_get_name($probe, false), ':'), 1);
+fclose($probe);
 $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $dir], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 register_shutdown_function(function () use ($server, $dir) {
     proc_terminate($server);
