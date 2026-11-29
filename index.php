@@ -383,7 +383,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
     init.body = typeof body === "string" ? body : JSON.stringify(body);
   }
   const entry = { method, url: "/" + API_BASE + path, fullUrl: new URL(API_BASE + path, location.href).href, note, reqHeaders: headers, reqBody: init.body ?? null,
-                  status: 0, statusText: "pending…", resHeaders: {}, resBody: null, ms: 0 };
+                  status: 0, statusText: "pending…", resHeaders: {}, resBody: null, ms: 0, size: 0 };
   apiLog.unshift(entry);
   if (apiLog.length > 50) apiLog.pop();
   renderLog();
@@ -399,6 +399,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
       if (v) entry.resHeaders[h] = v;
     }
     const text = await res.text();
+    entry.size = new Blob([text]).size;
     try { entry.resBody = text ? JSON.parse(text) : null; } catch { entry.resBody = text; }
   } catch {
     entry.statusText = "network error";
@@ -436,7 +437,7 @@ function renderDetail(e) {
   if (!e) { box.textContent = "Click a request to see what was sent and what came back."; return; }
   const head = el("div", "head");
   head.append(el("b", "m-" + e.method, e.method + " "), document.createTextNode(e.url));
-  const status = el("div", statusClass(e.status), `${e.status || ""} ${e.statusText} · ${e.ms} ms`);
+  const status = el("div", statusClass(e.status), `${e.status || ""} ${e.statusText} · ${e.ms} ms · ${e.size} B`);
   const lines = obj => Object.entries(obj).map(([k, v]) => `${k}: ${v}`).join("\n");
   const pretty = b => b == null ? "(no body)" : typeof b === "string" ? b : JSON.stringify(b, null, 2);
   let reqBody = e.reqBody;
