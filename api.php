@@ -108,6 +108,7 @@ if ($raw !== '' && $type !== 'application/json') {
     fail(415, 'Send the body as JSON with the header "Content-Type: application/json".');
 }
 if ($raw !== '' && !is_array($body)) fail(400, 'The request body is not valid JSON.');
+if ($raw !== '' && ltrim($raw)[0] !== '{') fail(422, 'Send a JSON object, like {"score":100}.');
 
 [$resource, $id] = [$parts[0] ?? '', $parts[1] ?? null];
 if (count($parts) > 2) fail(404, "Nothing lives at /$path.");
