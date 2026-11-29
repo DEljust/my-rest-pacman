@@ -180,7 +180,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
 
   <section class="inspector" aria-label="REST API inspector">
     <div class="win-bar">
-      <span>API INSPECTOR</span>
+      <span id="api-title">API INSPECTOR</span>
       <select id="api-filter" aria-label="Show only one method">
         <option value="">ALL</option><option>GET</option><option>POST</option><option>PUT</option>
         <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
@@ -416,6 +416,7 @@ function renderLog() {
   ol.replaceChildren();
   const only = document.getElementById("api-filter").value;
   const shown = apiLog.filter(e => !only || e.method === only);
+  document.getElementById("api-title").textContent = apiLog.length ? `API INSPECTOR (${shown.length})` : "API INSPECTOR";
   if (!shown.length) ol.append(el("li", "empty", only ? `No ${only} requests yet.` : "Requests show up here as you play."));
   for (const e of shown) {
     const btn = el("button");
