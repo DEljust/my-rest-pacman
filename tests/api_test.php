@@ -53,12 +53,14 @@ check('bad limit gives 400', $s === 400);
 
 [$s, , $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
 check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'] === 2);
+check('the first score is rank 1', $b['rank'] === 1);
 
 [$s, $h] = call('GET', '/scores');
 [$s2] = call('GET', '/scores', null, ['If-None-Match' => $h['etag'] ?? '']);
 check('GET /scores with its ETag gives 304', $s === 200 && $s2 === 304);
 
-call('POST', '/scores', '{"name":"XYZ","score":50}');
+[, , $b] = call('POST', '/scores', '{"name":"XYZ","score":50}');
+check('a lower score gets rank 2', $b['rank'] === 2);
 [$s, , $b] = call('GET', '/scores?name=XYZ');
 check('?name= keeps only that player', $s === 200 && count($b) === 1 && $b[0]['name'] === 'XYZ');
 
