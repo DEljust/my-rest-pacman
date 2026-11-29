@@ -58,6 +58,13 @@ check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'
 [$s2] = call('GET', '/scores', null, ['If-None-Match' => $h['etag'] ?? '']);
 check('GET /scores with its ETag gives 304', $s === 200 && $s2 === 304);
 
+call('POST', '/scores', '{"name":"XYZ","score":50}');
+[$s, , $b] = call('GET', '/scores?name=XYZ');
+check('?name= keeps only that player', $s === 200 && count($b) === 1 && $b[0]['name'] === 'XYZ');
+
+[$s] = call('GET', '/scores?name=xyz');
+check('lowercase ?name= gives 400', $s === 400);
+
 [$s] = call('POST', '/scores', '{"name":"toolong","score":-5}');
 check('invalid score gives 422', $s === 422);
 
