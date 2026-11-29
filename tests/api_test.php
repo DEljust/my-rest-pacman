@@ -85,6 +85,12 @@ check('OPTIONS lists methods', $s === 204 && ($h['allow'] ?? '') === 'GET, POST,
 [$s, , , $raw] = call('HEAD', '/scores');
 check('HEAD has no body', $s === 200 && $raw === '');
 
+[$s] = call('GET', '/scores', null, ['Accept' => 'text/html']);
+check('Accept: text/html gives 406', $s === 406);
+
+[$s] = call('GET', '/scores', null, ['Accept' => 'text/html, application/json;q=0.9']);
+check('Accept that includes JSON gives 200', $s === 200);
+
 [$s] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
 
