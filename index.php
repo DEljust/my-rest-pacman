@@ -333,6 +333,7 @@ const STATUS_INFO = {
   405: "405 Method Not Allowed: this URL does not support that method. The Allow header lists the ones it does.",
   413: "413 Payload Too Large: the body is bigger than the server accepts. This API takes up to 1 KB.",
   415: "415 Unsupported Media Type: the Content-Type header names a format the server does not accept. This API only reads application/json.",
+  406: "406 Not Acceptable: your Accept header asked for a format the server cannot send. This API only speaks JSON.",
   412: "412 Precondition Failed: your If-Match ETag is out of date. Someone changed the resource after you read it, so the server refused to overwrite it.",
   422: "422 Unprocessable: the JSON was readable, but the data in it broke a rule.",
   429: "429 Too Many Requests: you hit the rate limit. The Retry-After header says how many seconds to wait.",
@@ -343,6 +344,7 @@ const STATUS_INFO = {
 const LESSONS = [
   ["Read the high scores", "GET", "/scores", "", "200 OK, and the body is a JSON list."],
   ["Ask for only the top 3", "GET", "/scores?limit=3", "", "Everything after ? is the query string. It filters a GET without changing the URL of the resource."],
+  ["Filter by player", "GET", "/scores?name=YOU", "", "Only the scores saved as YOU. Add &limit=1 to combine two query values."],
   ["Send a bad query value", "GET", "/scores?limit=99", "", "400: the server could not use what you sent."],
   ["Create a high score", "POST", "/scores", '{"name":"YOU","score":100}', "201 Created. The body echoes what was saved."],
   ["Hit the rate limit", "POST", "/scores", '{"name":"SPM","score":1}', "Press SEND quickly 6 times. You may save 5 scores a minute, so the 6th gets 429 with a Retry-After header."],
@@ -350,6 +352,8 @@ const LESSONS = [
   ["Send broken JSON", "POST", "/scores", '{"name": "ABC", ', "400: the server could not even read the body."],
   ["Send JSON with the wrong type", "POST", "/scores", '{"name":"ABC","score":100}', "415: the body is fine, but the Content-Type header says it is plain text, so the server will not read it.", "Content-Type: text/plain"],
   ["Send a body that is too big", "POST", "/scores", '{"name":"' + "A".repeat(1100) + '"}', "413: the server refuses it before even reading the JSON."],
+  ["Send a JSON list, not an object", "POST", "/scores", '["YOU", 100]', "422: valid JSON, but the API wants an object with named fields."],
+  ["Ask for HTML instead of JSON", "GET", "/scores", "", "406: the Accept header says you only take HTML, and this API only sends JSON.", "Accept: text/html"],
   ["Use the wrong method", "DELETE", "/scores", "", "405, plus an Allow header listing the methods that do work."],
   ["Ask what is allowed", "OPTIONS", "/games/{id}", "", "204 with no body. Look at the Allow header."],
   ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
@@ -358,12 +362,14 @@ const LESSONS = [
   ["Page through games", "GET", "/games?limit=1&offset=0", "", "One game per page. X-Total-Count says how many there are, so raise offset to see the next one."],
   ["Read your current game", "GET", "/games/{id}", "", "Start a game first. GET is safe: send it as often as you like."],
   ["Change one field with PATCH", "PATCH", "/games/{id}", '{"lives":9}', "Only lives changes. Watch the game: you now have 9 lives on the server, but not on screen."],
+  ["Misspell a field", "PATCH", "/games/{id}", '{"lifes":9}', "422, and the error names the field. Ignoring it quietly would hide your typo."],
   ["PUT with a missing field", "PUT", "/games/{id}", '{"score":10}', "422: PUT replaces everything, so it needs every field."],
   ["Replace the game with PUT", "PUT", "/games/{id}", '{"score":0,"lives":1,"level":1}', "200. Send it twice: the result is the same. That is what idempotent means."],
   ["Delete only if it did not change", "DELETE", "/games/{id}", "", "Read your game first. If the game autosaved since then, the ETag is old and you get 412 instead of 204.", "If-Match: {etag}"],
   ["Ask if the scores changed", "GET", "/scores", "", "Send it, copy the ETag from the response into the header box, and send again: 304 until someone saves a new score.", 'If-None-Match: "paste-etag-here"'],
   ["Delete the game (send it twice)", "DELETE", "/games/{id}", "", "First time 204, second time 404, because it is already gone."],
   ["Ask if the game changed (ETag)", "GET", "/games/{id}", "", "Read your game first and look at the ETag header. This sends it back in If-None-Match: 304 if nothing changed. The game saves every 10 seconds, so wait too long and you get 200 with a new ETag.", "If-None-Match: {etag}"],
+  ["Ask by date (If-Modified-Since)", "GET", "/games/{id}", "", "Paste the Last-Modified value from your last read into the header. 304 until the game saves again.", 'If-Modified-Since: Mon, 01 Jan 2001 00:00:00 GMT'],
   ["Update only if nobody else did", "PATCH", "/games/{id}", '{"lives":5}', "If-Match says: only change it if it still has this ETag. Send it twice: 200, then 412, because your first PATCH changed the ETag.", "If-Match: {etag}"],
 ];
 const apiLog = [];
@@ -388,7 +394,7 @@ async function api(method, path, body = null, note = "", extra = {}) {
     // PHP's dev server doesn't know the name for 422, so fill it in
     entry.statusText = res.status === 422 ? "Unprocessable Content" : res.statusText;
     if (path.startsWith("/games/")) lastEtag = res.headers.get("etag") || lastEtag;
-    for (const h of ["content-type", "cache-control", "location", "allow", "etag", "retry-after", "x-total-count"]) {
+    for (const h of ["content-type", "cache-control", "location", "allow", "etag", "last-modified", "retry-after", "x-total-count"]) {
       const v = res.headers.get(h);
       if (v) entry.resHeaders[h] = v;
     }
