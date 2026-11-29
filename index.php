@@ -471,7 +471,8 @@ lessonSelect.addEventListener("change", () => {
   document.getElementById("try-path").value = path.replace("{id}", gameId || "{id}");
   document.getElementById("try-body").value = body;
   document.getElementById("try-header").value = header.replace("{etag}", lastEtag || "{etag}");
-  document.getElementById("try-hint").textContent = "What to notice: " + notice;
+  const needsGame = path.includes("{id}") && !gameId;
+  document.getElementById("try-hint").textContent = (needsGame ? "Start a game first (press Enter), then pick this again. " : "") + "What to notice: " + notice;
 });
 document.getElementById("try-body").addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.target.form.requestSubmit(); }
