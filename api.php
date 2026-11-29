@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Chip Chase REST API
 //
-//   GET     /api.php/scores            list the top high scores   query: ?limit=3 (1-5)
+//   GET     /api.php/scores            list the top high scores   query: ?limit=3 (1-5), ?name=ABC
 //   POST    /api.php/scores            add a high score           body: {"name":"ABC","score":1200,"level":2}
 //   GET     /api.php/games             list running games         query: ?limit=10&offset=20, total in X-Total-Count
 //   POST    /api.php/games             start a game -> 201 + Location header
@@ -146,7 +146,11 @@ if ($resource === 'scores') {
     if ($method === 'GET') {
         $limit = $_GET['limit'] ?? '5';
         if (!is_string($limit) || !preg_match('/^[1-5]$/', $limit)) fail(400, '"limit" must be a number from 1 to 5.');
-        $scores = array_slice(with_store('scores.json', fn($s) => [$s, $s]), 0, (int) $limit);
+        $name  = $_GET['name'] ?? null;
+        if ($name !== null && (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name))) fail(400, '"name" must be 1-3 capital letters or digits.');
+        $scores = with_store('scores.json', fn($s) => [$s, $s]);
+        if ($name !== null) $scores = array_values(array_filter($scores, fn($x) => $x['name'] === $name));
+        $scores = array_slice($scores, 0, (int) $limit);
         $tag = etag($scores);
         if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $tag)) respond(304, null, ['ETag' => $tag]);
         respond(200, $scores, ['ETag' => $tag]);
