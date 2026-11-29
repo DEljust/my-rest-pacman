@@ -169,7 +169,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
       <p class="keys">
         <span><b>ARROWS/WASD</b> MOVE</span>
         <span><b>ENTER</b> START</span>
-        <span><b>P</b> PAUSE</span>
+        <span><b>P/ESC</b> PAUSE</span>
         <span><b>M</b> MUTE</span>
         <span>SWIPE ON MOBILE</span>
         <span>TAP TO PAUSE</span>
@@ -835,6 +835,7 @@ addEventListener("keydown", e => {
   if (KEYS[k]) { e.preventDefault(); steer(KEYS[k]); }
   else if (k === "enter" || k === " ") { e.preventDefault(); startKey(); }
   else if (k === "p" && state === "play") paused = !paused;
+  else if (k === "escape" && state === "play") paused = true;
   else if (k === "m") toggleMute();
 });
 let padHeld = {};
