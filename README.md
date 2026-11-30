@@ -35,8 +35,8 @@ The game talks to `api.php` while you play:
 | Method | Path | What it does | Success |
 |---|---|---|---|
 | `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer, `?name=ABC` for one player. Sends an `ETag` | 200 |
-| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5) | 201 |
-| `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header | 200 |
+| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5) and `X-RateLimit-Remaining` | 201 |
+| `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header and the next and previous pages in `Link` | 200 |
 | `POST` | `/api.php/games` | Start a game, returns a `Location` header. Body is optional: `{"lives":3}` | 201 |
 | `GET` | `/api.php/games/{id}` | Read one game | 200 |
 | `PUT` | `/api.php/games/{id}` | Replace the whole game: `{"score":500,"lives":2,"level":3}` | 200 |
@@ -53,7 +53,9 @@ Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: applica
 |---|---|---|
 | `If-None-Match: "<etag>"` | `GET` | `304 Not Modified` with no body if nothing has changed. Also takes `*` or a comma-separated list |
 | `If-Modified-Since: <date>` | `GET /games/{id}` | `304` if the game has not changed since that date. Copy it from `Last-Modified` |
-| `If-Match: "<etag>"` | `PUT`, `PATCH`, `DELETE` | `412 Precondition Failed` if someone changed the game since you read it |
+| `If-Match: "<etag>"` | `PUT`, `PATCH`, `DELETE` | `412 Precondition Failed` if someone changed the game since you read it. Also takes `*` (any version) or a list. Weak `W/` tags never match here |
+
+Games that have not changed for a day are dropped and give 404.
 
 Errors always come back as JSON, like `{"error": "..."}`:
 
@@ -62,12 +64,12 @@ Errors always come back as JSON, like `{"error": "..."}`:
 | `400` | The body is not valid JSON, or a query value is wrong (`?limit=99`) |
 | `404` | Nothing lives at that URL, or the game id does not exist |
 | `405` | The URL does not support that method. The `Allow` header lists the ones it does |
-| `406` | Your `Accept` header does not allow JSON, for example `Accept: text/html` |
+| `406` | Your `Accept` header does not allow JSON, for example `Accept: text/html` or `application/json;q=0` |
 | `412` | Your `If-Match` ETag is out of date |
 | `413` | The body is bigger than 1 KB |
 | `415` | You sent a body without `Content-Type: application/json` |
-| `422` | The JSON is valid, but the data breaks a rule (a negative score, PUT with a missing field, a misspelled field, a JSON list instead of an object) |
-| `429` | You saved more than 5 high scores in a minute. Wait for the seconds in `Retry-After` |
+| `422` | The JSON is valid, but the data breaks a rule (a negative score, level 0, PUT with a missing field, a misspelled field, a JSON list instead of an object) |
+| `429` | You saved more than 5 high scores in a minute. Only scores that pass validation count. Wait for the seconds in `Retry-After` |
 | `500` | Something failed on the server, for example it cannot write the data files |
 
 ### When the game calls it
@@ -94,8 +96,8 @@ At the bottom of the inspector, **Pick an experiment** fills in a ready-made req
 5. **PUT vs PATCH.** PATCH with only `{"lives":9}` keeps everything else. PUT with only `{"score":10}` is refused, because PUT replaces the whole game.
 6. **Idempotency.** Send the same PUT twice: same result. Send the same DELETE twice: 204, then 404. Send the same POST twice: two new things.
 7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game. DELETE with an old `If-Match` is refused the same way.
-8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Ask for `Accept: text/html` and get 406. Save 6 scores in a minute and get 429 with `Retry-After`.
-9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop.
+8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Ask for `Accept: text/html` and get 406. Save 6 scores in a minute and watch `X-RateLimit-Remaining` count down to 0, then get 429 with `Retry-After`.
+9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop, and the `Link` header gives the URL of the next and previous pages.
 
 The inspector shows each response's time and size, has a method filter at the top and a **COPY** button under every curl command. Press Ctrl+Enter (Cmd+Enter on Mac) in the body box to send.
 
