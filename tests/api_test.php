@@ -201,6 +201,10 @@ check('PUT with a missing field gives 422', $s === 422);
 [$s, , $b] = call('PUT', $path, '{"score":10,"lives":1,"level":3}');
 check('PUT replaces the game', $s === 200 && $b['level'] === 3 && $b['lives'] === 1);
 
+[$s] = call('PATCH', $path, '{"lives":7,"score":-1}');
+[, , $b] = call('GET', $path);
+check('a rejected PATCH changes nothing', $s === 422 && $b['lives'] === 1 && $b['score'] === 10);
+
 [, $h] = call('GET', $path);
 $etag = $h['etag'] ?? '';
 [$s] = call('GET', $path, null, ['If-None-Match' => 'W/"nope", W/' . $etag]);
