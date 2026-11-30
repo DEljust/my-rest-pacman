@@ -816,7 +816,8 @@ entry.querySelector("form").addEventListener("submit", async e => {
   store.set("chipchase.name", name);
   const saved = await api("POST", "/scores", { name, score, level }, "save your high score");
   if (saved.status === 201) {
-    saveNote = { text: "SCORE SAVED!", color: C.player };
+    const rank = saved.resBody && saved.resBody.rank;
+    saveNote = { text: rank ? `SAVED IN PLACE ${rank}!` : "SCORE SAVED!", color: C.player };
     loadScores("refresh the list");
   } else if (saved.status === 429) {
     saveNote = { text: "TOO MANY SAVES. TRY LATER", color: "#ff4d6d" };
