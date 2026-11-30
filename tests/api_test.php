@@ -135,6 +135,21 @@ check('Link on the last page points back only', str_contains($h['link'] ?? '', '
 $etag = $h['etag'] ?? '';
 check('GET game sends an ETag', $s === 200 && $etag !== '');
 
+[$s, $h, , $raw] = call('HEAD', $path);
+check('HEAD game sends the ETag without a body', $s === 200 && ($h['etag'] ?? '') === $etag && $raw === '');
+
+[$s, $h] = call('OPTIONS', $path);
+check('OPTIONS game lists its methods', $s === 204 && ($h['allow'] ?? '') === 'GET, PUT, PATCH, DELETE, HEAD, OPTIONS');
+
+[$s] = call('POST', $path, '{"score":1}');
+check('POST on one game gives 405', $s === 405);
+
+[$s] = call('GET', '/games/nope');
+check('unknown game id gives 404', $s === 404);
+
+[$s] = call('GET', $path . '/extra');
+check('a path that is too deep gives 404', $s === 404);
+
 [$s] = call('GET', $path, null, ['If-None-Match' => $etag]);
 check('matching If-None-Match gives 304', $s === 304);
 
