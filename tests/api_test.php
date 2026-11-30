@@ -142,6 +142,17 @@ check('stale If-Match gives 412', $s === 412);
 [$s, , $b] = call('PATCH', $path, '{"lifes":9}');
 check('a misspelled field gives 422 naming it', $s === 422 && str_contains($b['error'] ?? '', 'lifes'));
 
+[$s] = call('PATCH', $path, '{"lives":5}', ['If-Match' => '*']);
+check('If-Match * updates any existing game', $s === 200);
+
+[, $h] = call('GET', $path);
+[$s] = call('PATCH', $path, '{"lives":4}', ['If-Match' => '"old", ' . ($h['etag'] ?? '')]);
+check('If-Match with a list that has the current ETag gives 200', $s === 200);
+
+[, $h] = call('GET', $path);
+[$s] = call('PATCH', $path, '{"lives":3}', ['If-Match' => 'W/' . ($h['etag'] ?? '')]);
+check('a weak ETag in If-Match gives 412', $s === 412);
+
 [$s] = call('PATCH', $path, '{"level":0}');
 check('level 0 gives 422', $s === 422);
 

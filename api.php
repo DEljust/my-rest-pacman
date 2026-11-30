@@ -93,6 +93,12 @@ function etag_listed(?string $header, string $tag): bool
     return in_array($tag, $tags, true);
 }
 
+function if_match_ok(?string $header, string $tag): bool
+{
+    if ($header === null || trim($header) === '*') return true;
+    return in_array($tag, array_map('trim', explode(',', $header)), true);
+}
+
 // Pick the game fields out of a body, or fail with 422 if it has any other keys.
 function game_fields(?array $body): array
 {
@@ -240,7 +246,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
     $game = with_store('games.json', function ($g) use ($id, $changes, $ifMatch) {
         $g = live_games($g);
         if (!isset($g[$id])) return [$g, null];
-        if ($ifMatch !== null && $ifMatch !== etag($g[$id])) return [$g, false];
+        if (!if_match_ok($ifMatch, etag($g[$id]))) return [$g, false];
         $g[$id] = array_merge($g[$id], $changes, ['updated_at' => date('c')]);
         return [$g, $g[$id]];
     });
@@ -254,7 +260,7 @@ $ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
 $found = with_store('games.json', function ($g) use ($id, $ifMatch) {
     $g = live_games($g);
     if (!isset($g[$id])) return [$g, false];
-    if ($ifMatch !== null && $ifMatch !== etag($g[$id])) return [$g, null];
+    if (!if_match_ok($ifMatch, etag($g[$id]))) return [$g, null];
     unset($g[$id]);
     return [$g, true];
 });
