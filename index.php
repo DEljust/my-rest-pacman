@@ -142,7 +142,7 @@ $scores = json_decode((string) @file_get_contents(__DIR__ . '/scores.json'), tru
 </head>
 <body>
   <div class="screen">
-    <canvas id="game"></canvas>
+    <canvas id="game" role="img" aria-label="Chip Chase game. Press Enter to start, arrows or WASD to move."></canvas>
     <div id="entry">
       <form>
         <span>NEW HIGH SCORE!</span>
