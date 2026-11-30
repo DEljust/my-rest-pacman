@@ -79,6 +79,11 @@ function etag(array $game): string
     return '"' . substr(md5(json_encode($game)), 0, 12) . '"';
 }
 
+function live_games(array $games): array
+{
+    return array_filter($games, fn($x) => strtotime($x['updated_at']) > time() - 86400);
+}
+
 // If-None-Match can be "*" or a comma-separated list, and tags may carry a W/ (weak) prefix.
 function etag_listed(?string $header, string $tag): bool
 {
@@ -191,7 +196,7 @@ if ($id === null) {
         $offset = $_GET['offset'] ?? '0';
         if (!is_string($limit) || !preg_match('/^([1-9]|1\d|20)$/', $limit)) fail(400, '"limit" must be a number from 1 to 20.');
         if (!is_string($offset) || !preg_match('/^\d{1,6}$/', $offset)) fail(400, '"offset" must be a whole number of 0 or more.');
-        $games = array_values(with_store('games.json', fn($g) => [$g, $g]));
+        $games = array_values(with_store('games.json', fn($g) => [live_games($g), live_games($g)]));
         respond(200, array_slice($games, (int) $offset, (int) $limit), ['X-Total-Count' => (string) count($games)]);
     }
     // POST: the body is optional; any field left out gets its default.
@@ -201,7 +206,7 @@ if ($id === null) {
     $game = ['id' => bin2hex(random_bytes(4)), ...array_merge(['score' => 0, 'lives' => 3, 'level' => 1], $start),
              'started_at' => $now, 'updated_at' => $now];
     with_store('games.json', function ($g) use ($game) {
-        $g = array_filter($g, fn($x) => strtotime($x['updated_at']) > time() - 86400); // drop day-old games
+        $g = live_games($g);
         $g[$game['id']] = $game;
         return [$g, null];
     });
@@ -212,7 +217,7 @@ if ($id === null) {
 $notFound = "There is no game with id \"$id\".";
 
 if ($method === 'GET') {
-    $game = with_store('games.json', fn($g) => [$g, $g[$id] ?? null]);
+    $game = with_store('games.json', fn($g) => [live_games($g), live_games($g)[$id] ?? null]);
     if (!$game) fail(404, $notFound);
     $tag  = etag($game);
     $head = ['ETag' => $tag, 'Last-Modified' => gmdate('D, d M Y H:i:s', strtotime($game['updated_at'])) . ' GMT'];
@@ -232,6 +237,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
     check_counts($changes);
     $ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
     $game = with_store('games.json', function ($g) use ($id, $changes, $ifMatch) {
+        $g = live_games($g);
         if (!isset($g[$id])) return [$g, null];
         if ($ifMatch !== null && $ifMatch !== etag($g[$id])) return [$g, false];
         $g[$id] = array_merge($g[$id], $changes, ['updated_at' => date('c')]);
@@ -245,6 +251,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
 // DELETE
 $ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
 $found = with_store('games.json', function ($g) use ($id, $ifMatch) {
+    $g = live_games($g);
     if (!isset($g[$id])) return [$g, false];
     if ($ifMatch !== null && $ifMatch !== etag($g[$id])) return [$g, null];
     unset($g[$id]);

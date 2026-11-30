@@ -105,6 +105,12 @@ check('Accept that includes JSON gives 200', $s === 200);
 [$s] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
 
+$old = date('c', time() - 2 * 86400);
+file_put_contents("$dir/games.json", json_encode(['old1' => ['id' => 'old1', 'score' => 0, 'lives' => 3, 'level' => 1, 'started_at' => $old, 'updated_at' => $old]]));
+[$s] = call('GET', '/games/old1');
+[$s2, $h2] = call('GET', '/games');
+check('a day-old game is gone from every request', $s === 404 && ($h2['x-total-count'] ?? '') === '0');
+
 [$s, $h, $game] = call('POST', '/games', '{"lives":5}');
 check('POST /games gives 201 and Location', $s === 201 && str_ends_with($h['location'] ?? '', '/games/' . $game['id']));
 check('POST /games keeps defaults', $game['lives'] === 5 && $game['score'] === 0 && $game['level'] === 1);
