@@ -498,7 +498,7 @@ const putGame = note => gameCall(() => gamePath && api("PUT", gamePath, { score,
 // ---------- state ----------
 let grid, chipsLeft, chipsTotal, player, bugs, popups = [], bonus = null;
 let score = 0, lives = 3, level = 1, state = "title", stateT = 0, clock = 0;
-let frightT = 0, frightMax = 1, combo = 0, modeClock = 0, playClock = 0, paused = false, extraLife = false;
+let frightT = 0, frightMax = 1, combo = 0, modeClock = 0, playClock = 0, paused = false, extraLife = false, saveNote = null;
 const EXTRA_LIFE_AT = 10000;
 let scores = SCORES.slice();
 
@@ -514,7 +514,7 @@ function resetActors() {
   frightT = 0; playClock = 0; modeClock = 0; popups = []; bonus = null;
 }
 function newGame() {
-  score = 0; lives = 3; level = 1; extraLife = false;
+  score = 0; lives = 3; level = 1; extraLife = false; saveNote = null;
   loadMaze(); resetActors();
   state = "ready"; stateT = 0; paused = false; saveClock = 0;
   sfx.start();
@@ -762,7 +762,11 @@ function draw() {
   }
   if (state === "ready") { midText("LEVEL " + level, 7, C.text); midText("READY!", 11, C.chip); }
   if (state === "clear" && blink) midText("LEVEL CLEAR!", 11, C.player);
-  if (state === "over") { midText("GAME OVER", 11, "#ff4d6d"); if (blink && !entryOpen()) midText("PRESS ENTER", 13, C.chip); }
+  if (state === "over") {
+    midText("GAME OVER", 11, "#ff4d6d");
+    if (blink && !entryOpen()) midText("PRESS ENTER", 13, C.chip);
+    if (saveNote) midText(saveNote.text, 15, saveNote.color);
+  }
   if (paused) {
     ctx.fillStyle = "rgb(7 4 15 / .6)"; ctx.fillRect(0, TOP, W * T, H * T);
     midText("PAUSED", 10, C.text);
@@ -811,7 +815,14 @@ entry.querySelector("form").addEventListener("submit", async e => {
   const name = nameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "AAA";
   store.set("chipchase.name", name);
   const saved = await api("POST", "/scores", { name, score, level }, "save your high score");
-  if (saved.status === 201) loadScores("refresh the list");
+  if (saved.status === 201) {
+    saveNote = { text: "SCORE SAVED!", color: C.player };
+    loadScores("refresh the list");
+  } else if (saved.status === 429) {
+    saveNote = { text: "TOO MANY SAVES. TRY LATER", color: "#ff4d6d" };
+  } else {
+    saveNote = { text: "SCORE NOT SAVED", color: "#ff4d6d" };
+  }
 });
 nameInput.addEventListener("keydown", e => {
   if (e.key === "Escape") { entry.classList.remove("open"); nameInput.blur(); }
