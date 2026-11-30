@@ -118,6 +118,14 @@ $path = '/games/' . $game['id'];
 
 [$s, $h, $b] = call('GET', '/games?limit=1');
 check('GET /games pages with X-Total-Count', $s === 200 && count($b) === 1 && ($h['x-total-count'] ?? '') === '1');
+check('one page of one game has no Link header', !isset($h['link']));
+
+call('POST', '/games');
+[$s, $h] = call('GET', '/games?limit=1');
+check('Link points to the next page', str_contains($h['link'] ?? '', '/games?limit=1&offset=1>; rel="next"'));
+
+[$s, $h] = call('GET', '/games?limit=1&offset=1');
+check('Link on the last page points back only', str_contains($h['link'] ?? '', 'offset=0>; rel="prev"') && !str_contains($h['link'] ?? '', 'next'));
 
 [$s, $h] = call('GET', $path);
 $etag = $h['etag'] ?? '';

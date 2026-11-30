@@ -204,7 +204,14 @@ if ($id === null) {
         if (!is_string($limit) || !preg_match('/^([1-9]|1\d|20)$/', $limit)) fail(400, '"limit" must be a number from 1 to 20.');
         if (!is_string($offset) || !preg_match('/^\d{1,6}$/', $offset)) fail(400, '"offset" must be a whole number of 0 or more.');
         $games = array_values(with_store('games.json', fn($g) => [live_games($g), live_games($g)]));
-        respond(200, array_slice($games, (int) $offset, (int) $limit), ['X-Total-Count' => (string) count($games)]);
+        [$l, $o, $total] = [(int) $limit, (int) $offset, count($games)];
+        $base  = $_SERVER['SCRIPT_NAME'] . "/games?limit=$l&offset=";
+        $links = [];
+        if ($o + $l < $total) $links[] = '<' . $base . ($o + $l) . '>; rel="next"';
+        if ($o > 0) $links[] = '<' . $base . max(0, $o - $l) . '>; rel="prev"';
+        $head  = ['X-Total-Count' => (string) $total];
+        if ($links) $head['Link'] = implode(', ', $links);
+        respond(200, array_slice($games, $o, $l), $head);
     }
     // POST: the body is optional; any field left out gets its default.
     $start = game_fields($body);
