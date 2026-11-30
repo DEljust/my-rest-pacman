@@ -451,7 +451,8 @@ function renderDetail(e) {
   const copy = el("button", "copy", "COPY");
   copy.type = "button";
   copy.addEventListener("click", () => {
-    navigator.clipboard.writeText(curl).then(() => { copy.textContent = "COPIED"; }, () => { copy.textContent = "CAN'T COPY"; });
+    navigator.clipboard.writeText(curl).then(() => { copy.textContent = "COPIED"; }, () => { copy.textContent = "CAN'T COPY"; })
+      .then(() => setTimeout(() => { copy.textContent = "COPY"; }, 1500));
   });
   box.replaceChildren(head, status,
     el("p", "", METHOD_INFO[e.method] || ""), el("p", "", statusInfo),
