@@ -93,6 +93,20 @@ function etag_listed(?string $header, string $tag): bool
     return in_array($tag, $tags, true);
 }
 
+function accepts_json(string $accept): bool
+{
+    foreach (explode(',', $accept) as $part) {
+        $bits  = array_map('trim', explode(';', $part));
+        $media = strtolower(array_shift($bits));
+        $q     = 1.0;
+        foreach ($bits as $bit) {
+            if (str_starts_with(strtolower($bit), 'q=')) $q = (float) substr($bit, 2);
+        }
+        if ($q > 0 && in_array($media, ['application/json', 'application/*', '*/*'], true)) return true;
+    }
+    return false;
+}
+
 function if_match_ok(?string $header, string $tag): bool
 {
     if ($header === null || trim($header) === '*') return true;
@@ -145,7 +159,7 @@ $allow = implode(', ', [...$allowed, 'HEAD', 'OPTIONS']);
 
 if ($method === 'OPTIONS') respond(204, null, ['Allow' => $allow]);
 $accept = $_SERVER['HTTP_ACCEPT'] ?? '*/*';
-if (!preg_match('#application/json|application/\*|\*/\*#', $accept)) {
+if (!accepts_json($accept)) {
     fail(406, 'This API only answers in JSON. Send "Accept: application/json" or leave the header out.');
 }
 if ($method === 'HEAD') $method = 'GET';

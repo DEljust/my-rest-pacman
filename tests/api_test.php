@@ -103,6 +103,9 @@ check('Accept: text/html gives 406', $s === 406);
 [$s] = call('GET', '/scores', null, ['Accept' => 'text/html, application/json;q=0.9']);
 check('Accept that includes JSON gives 200', $s === 200);
 
+[$s] = call('GET', '/scores', null, ['Accept' => 'application/json;q=0']);
+check('JSON with q=0 gives 406', $s === 406);
+
 [$s] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
 
