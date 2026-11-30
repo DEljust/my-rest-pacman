@@ -142,6 +142,9 @@ check('stale If-Match gives 412', $s === 412);
 [$s, , $b] = call('PATCH', $path, '{"lifes":9}');
 check('a misspelled field gives 422 naming it', $s === 422 && str_contains($b['error'] ?? '', 'lifes'));
 
+[$s] = call('PATCH', $path, '{"level":0}');
+check('level 0 gives 422', $s === 422);
+
 [$s] = call('PUT', $path, '{"score":10}');
 check('PUT with a missing field gives 422', $s === 422);
 

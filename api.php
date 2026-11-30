@@ -101,11 +101,12 @@ function game_fields(?array $body): array
     return $body ?? [];
 }
 
-// Check that every given field is a whole number of 0 or more, or fail with 422.
+// Check that every given field is a whole number of 0 or more (1 or more for level), or fail with 422.
 function check_counts(array $fields): void
 {
     foreach ($fields as $field => $value) {
-        if (!is_int($value) || $value < 0) fail(422, "\"$field\" must be a whole number of 0 or more.");
+        $min = $field === 'level' ? 1 : 0;
+        if (!is_int($value) || $value < $min) fail(422, "\"$field\" must be a whole number of $min or more.");
     }
 }
 
