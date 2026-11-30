@@ -843,13 +843,14 @@ function steer(d) {
 }
 function toggleMute() { muted = !muted; store.set("chipchase.muted", muted ? "1" : "0"); }
 function startKey() { if (state === "title" || (state === "over" && !entryOpen())) newGame(); }
+const canPause = () => state === "play" || state === "ready";
 addEventListener("keydown", e => {
   if (e.target.closest("input, textarea, select")) return;
   const k = e.key.toLowerCase();
   if (KEYS[k]) { e.preventDefault(); steer(KEYS[k]); }
   else if (k === "enter" || k === " ") { e.preventDefault(); startKey(); }
-  else if (k === "p" && state === "play") paused = !paused;
-  else if (k === "escape" && state === "play") paused = true;
+  else if (k === "p" && canPause()) paused = !paused;
+  else if (k === "escape" && canPause()) paused = true;
   else if (k === "m") toggleMute();
 });
 let padHeld = {};
@@ -866,14 +867,14 @@ function pollGamepad() {
   const pressed = k => now[k] && !padHeld[k];
   for (const d of ["up", "down", "left", "right"]) if (pressed(d)) steer(d);
   if (pressed("start")) {
-    if (state === "play") paused = !paused;
+    if (canPause()) paused = !paused;
     else startKey();
   }
   if (pressed("mute")) toggleMute();
   padHeld = now;
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") paused = true; });
-addEventListener("blur", () => { if (state === "play") paused = true; });
+document.addEventListener("visibilitychange", () => { if (document.hidden && canPause()) paused = true; });
+addEventListener("blur", () => { if (canPause()) paused = true; });
 let touch = null;
 cv.addEventListener("touchstart", e => { touch = e.touches[0]; e.preventDefault(); }, { passive: false });
 cv.addEventListener("touchend", e => {
@@ -881,7 +882,7 @@ cv.addEventListener("touchend", e => {
   const t = e.changedTouches[0], dx = t.clientX - touch.clientX, dy = t.clientY - touch.clientY;
   touch = null;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) {
-    if (state === "play") paused = !paused;
+    if (canPause()) paused = !paused;
     return startKey();
   }
   steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
