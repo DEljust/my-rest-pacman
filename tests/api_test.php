@@ -53,8 +53,9 @@ check('GET /scores starts empty', $s === 200 && $b === []);
 [$s] = call('GET', '/scores?limit=99');
 check('bad limit gives 400', $s === 400);
 
-[$s, , $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
+[$s, $h, $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
 check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'] === 2);
+check('X-RateLimit-Remaining counts down from 5', ($h['x-ratelimit-remaining'] ?? '') === '4');
 check('the first score is rank 1', $b['rank'] === 1);
 
 [$s, $h] = call('GET', '/scores');
@@ -200,6 +201,7 @@ for ($i = 0; $i < 2; $i++) call('POST', '/scores', '{"name":"RL","score":1}');
 check('rejected scores do not count toward the limit', $s === 201);
 [$s, $h] = call('POST', '/scores', '{"name":"RL","score":1}');
 check('sixth score in a minute gives 429 with Retry-After', $s === 429 && (int) ($h['retry-after'] ?? 0) > 0);
+check('429 says no saves are left', ($h['x-ratelimit-remaining'] ?? '') === '0');
 
 echo PHP_EOL . "$passed passed, $failed failed" . PHP_EOL;
 exit($failed ? 1 : 0);

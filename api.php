@@ -175,15 +175,16 @@ if ($resource === 'scores') {
     if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
     if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $wait = with_store('ratelimit.json', function ($r) use ($ip) {
+    [$wait, $left] = with_store('ratelimit.json', function ($r) use ($ip) {
         $r = array_filter(array_map(fn($ts) => array_values(array_filter($ts, fn($t) => $t > time() - RATE_WINDOW)), $r));
         $recent = $r[$ip] ?? [];
-        if (count($recent) >= RATE_LIMIT) return [$r, $recent[0] + RATE_WINDOW - time()];
+        if (count($recent) >= RATE_LIMIT) return [$r, [$recent[0] + RATE_WINDOW - time(), 0]];
         $r[$ip] = [...$recent, time()];
-        return [$r, 0];
+        return [$r, [0, RATE_LIMIT - count($r[$ip])]];
     });
     if ($wait > 0) {
-        fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.', ['Retry-After' => (string) $wait]);
+        fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.',
+             ['Retry-After' => (string) $wait, 'X-RateLimit-Remaining' => '0']);
     }
     $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
     $rank = with_store('scores.json', function ($s) use ($entry) {
@@ -193,7 +194,7 @@ if ($resource === 'scores') {
         $i = array_search($entry, $top, true);
         return [$top, $i === false ? null : $i + 1];
     });
-    respond(201, [...$entry, 'rank' => $rank]);
+    respond(201, [...$entry, 'rank' => $rank], ['X-RateLimit-Remaining' => (string) $left]);
 }
 
 // ---------- /games ----------
