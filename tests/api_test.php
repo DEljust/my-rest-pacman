@@ -166,7 +166,10 @@ check('DELETE gives 204', $s === 204);
 [$s] = call('DELETE', $path);
 check('second DELETE gives 404', $s === 404);
 
-for ($i = 0; $i < 4; $i++) call('POST', '/scores', '{"name":"RL","score":1}');
+for ($i = 0; $i < 3; $i++) call('POST', '/scores', '{"name":"bad","score":1}');
+for ($i = 0; $i < 2; $i++) call('POST', '/scores', '{"name":"RL","score":1}');
+[$s] = call('POST', '/scores', '{"name":"RL","score":1}');
+check('rejected scores do not count toward the limit', $s === 201);
 [$s, $h] = call('POST', '/scores', '{"name":"RL","score":1}');
 check('sixth score in a minute gives 429 with Retry-After', $s === 429 && (int) ($h['retry-after'] ?? 0) > 0);
 

@@ -156,6 +156,12 @@ if ($resource === 'scores') {
         if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $tag)) respond(304, null, ['ETag' => $tag]);
         respond(200, $scores, ['ETag' => $tag]);
     }
+    $name  = $body['name'] ?? null;
+    $score = $body['score'] ?? null;
+    if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
+    $level = $body['level'] ?? 1;
+    if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
+    if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     $wait = with_store('ratelimit.json', function ($r) use ($ip) {
         $r = array_filter(array_map(fn($ts) => array_values(array_filter($ts, fn($t) => $t > time() - RATE_WINDOW)), $r));
@@ -167,12 +173,6 @@ if ($resource === 'scores') {
     if ($wait > 0) {
         fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.', ['Retry-After' => (string) $wait]);
     }
-    $name  = $body['name'] ?? null;
-    $score = $body['score'] ?? null;
-    if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
-    $level = $body['level'] ?? 1;
-    if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
-    if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
     $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
     $rank = with_store('scores.json', function ($s) use ($entry) {
         $s[] = $entry;
