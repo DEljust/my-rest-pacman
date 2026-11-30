@@ -131,6 +131,18 @@ check('Link points to the next page', str_contains($h['link'] ?? '', '/games?lim
 [$s, $h] = call('GET', '/games?limit=1&offset=1');
 check('Link on the last page points back only', str_contains($h['link'] ?? '', 'offset=0>; rel="prev"') && !str_contains($h['link'] ?? '', 'next'));
 
+[$s, $h, $b] = call('GET', '/games?offset=5');
+check('an offset past the end gives an empty page', $s === 200 && $b === [] && ($h['x-total-count'] ?? '') === '2');
+
+[$s] = call('GET', '/games?limit=21');
+check('a limit over 20 gives 400', $s === 400);
+
+[$s] = call('POST', '/games', '{"lives":-1}');
+check('POST /games with negative lives gives 422', $s === 422);
+
+[$s] = call('POST', '/games', '{"score":"lots"}');
+check('POST /games with a text score gives 422', $s === 422);
+
 [$s, $h] = call('GET', $path);
 $etag = $h['etag'] ?? '';
 check('GET game sends an ETag', $s === 200 && $etag !== '');
