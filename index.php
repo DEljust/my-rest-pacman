@@ -788,6 +788,9 @@ function frame(now) {
 // ---------- high scores ----------
 const entry = document.getElementById("entry"), nameInput = document.getElementById("name");
 const entryOpen = () => entry.classList.contains("open");
+nameInput.addEventListener("input", () => {
+  nameInput.value = nameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+});
 function renderScores() {
   const ol = document.getElementById("scores");
   ol.replaceChildren();
