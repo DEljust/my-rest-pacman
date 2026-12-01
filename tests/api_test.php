@@ -97,6 +97,9 @@ check('responses send X-Content-Type-Options: nosniff', ($h['x-content-type-opti
 [$s, $h] = call('DELETE', '/scores');
 check('DELETE /scores gives 405 with Allow', $s === 405 && str_contains($h['allow'] ?? '', 'GET'));
 
+[$s, $h, , $raw] = call('OPTIONS', '/scores');
+check('OPTIONS /scores lists GET and POST with no body', $s === 204 && ($h['allow'] ?? '') === 'GET, POST, HEAD, OPTIONS' && $raw === '');
+
 [$s, $h] = call('OPTIONS', '/games');
 check('OPTIONS lists methods', $s === 204 && ($h['allow'] ?? '') === 'GET, POST, HEAD, OPTIONS');
 
