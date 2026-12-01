@@ -29,6 +29,8 @@ header('X-Content-Type-Options: nosniff');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
 const FIELD_RANGE = ['score' => [0, 9999999], 'lives' => [0, 99], 'level' => [1, 999]];
+const NAME_RULE   = '/^[A-Z0-9]{1,3}$/';
+const NAME_ERROR  = '"name" must be 1-3 capital letters or digits.';
 const RATE_LIMIT  = 5;
 const RATE_WINDOW = 60;
 const MAX_BODY    = 1024;
@@ -190,7 +192,7 @@ if ($resource === 'scores') {
         $limit = $_GET['limit'] ?? '5';
         if (!is_string($limit) || !preg_match('/^[1-5]$/', $limit)) fail(400, '"limit" must be a number from 1 to 5.');
         $name  = $_GET['name'] ?? null;
-        if ($name !== null && (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name))) fail(400, '"name" must be 1-3 capital letters or digits.');
+        if ($name !== null && (!is_string($name) || !preg_match(NAME_RULE, $name))) fail(400, NAME_ERROR);
         $scores = with_store('scores.json', fn($s) => [$s, $s]);
         if ($name !== null) $scores = array_values(array_filter($scores, fn($x) => $x['name'] === $name));
         $scores = array_slice($scores, 0, (int) $limit);
@@ -200,7 +202,7 @@ if ($resource === 'scores') {
     }
     $name  = $body['name'] ?? null;
     $score = $body['score'] ?? null;
-    if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
+    if (!is_string($name) || !preg_match(NAME_RULE, $name)) fail(422, NAME_ERROR);
     $level = $body['level'] ?? 1;
     check_counts(['score' => $score, 'level' => $level]);
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
