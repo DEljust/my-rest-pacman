@@ -118,6 +118,13 @@ function if_match_ok(?string $header, string $tag): bool
     return in_array($tag, array_map('trim', explode(',', $header)), true);
 }
 
+function precondition_ok(?string $ifMatch, ?string $ifUnmodified, array $game): bool
+{
+    if ($ifMatch !== null) return if_match_ok($ifMatch, etag($game));
+    $since = strtotime($ifUnmodified ?? '');
+    return !$since || strtotime($game['updated_at']) <= $since;
+}
+
 // Pick the game fields out of a body, or fail with 422 if it has any other keys.
 function game_fields(?array $body): array
 {
@@ -252,6 +259,8 @@ if ($id === null) {
 
 // ---------- /games/{id} ----------
 $notFound = "There is no game with id \"$id\".";
+$ifMatch      = $_SERVER['HTTP_IF_MATCH'] ?? null;
+$ifUnmodified = $_SERVER['HTTP_IF_UNMODIFIED_SINCE'] ?? null;
 
 if ($method === 'GET') {
     $game = with_store('games.json', fn($g) => [live_games($g), live_games($g)[$id] ?? null]);
@@ -272,25 +281,23 @@ if ($method === 'PUT' || $method === 'PATCH') {
     }
     if (!$changes) fail(422, 'Send at least one of "score", "lives" or "level".');
     check_counts($changes);
-    $ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
-    $game = with_store('games.json', function ($g) use ($id, $changes, $ifMatch) {
+    $game = with_store('games.json', function ($g) use ($id, $changes, $ifMatch, $ifUnmodified) {
         $g = live_games($g);
         if (!isset($g[$id])) return [$g, null];
-        if (!if_match_ok($ifMatch, etag($g[$id]))) return [$g, false];
+        if (!precondition_ok($ifMatch, $ifUnmodified, $g[$id])) return [$g, false];
         $g[$id] = array_merge($g[$id], $changes, ['updated_at' => date('c')]);
         return [$g, $g[$id]];
     });
     if ($game === null) fail(404, $notFound);
-    if ($game === false) fail(412, 'The game changed since you read it, so your If-Match ETag is out of date. GET it again for the new ETag.');
+    if ($game === false) fail(412, 'The game changed since you read it, so your If-Match or If-Unmodified-Since is out of date. GET it again for the new ETag.');
     respond(200, $game, ['ETag' => etag($game)]);
 }
 
 // DELETE
-$ifMatch = $_SERVER['HTTP_IF_MATCH'] ?? null;
-$found = with_store('games.json', function ($g) use ($id, $ifMatch) {
+$found = with_store('games.json', function ($g) use ($id, $ifMatch, $ifUnmodified) {
     $g = live_games($g);
     if (!isset($g[$id])) return [$g, false];
-    if (!if_match_ok($ifMatch, etag($g[$id]))) return [$g, null];
+    if (!precondition_ok($ifMatch, $ifUnmodified, $g[$id])) return [$g, null];
     unset($g[$id]);
     return [$g, true];
 });

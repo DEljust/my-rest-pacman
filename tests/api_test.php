@@ -199,6 +199,16 @@ check('If-Match with a list that has the current ETag gives 200', $s === 200);
 [$s] = call('PATCH', $path, '{"lives":3}', ['If-Match' => 'W/' . ($h['etag'] ?? '')]);
 check('a weak ETag in If-Match gives 412', $s === 412);
 
+[$s] = call('PATCH', $path, '{"lives":3}', ['If-Unmodified-Since' => 'Mon, 01 Jan 2001 00:00:00 GMT']);
+check('an old If-Unmodified-Since gives 412', $s === 412);
+
+[, $h] = call('GET', $path);
+[$s] = call('PATCH', $path, '{"lives":3}', ['If-Unmodified-Since' => $h['last-modified'] ?? '']);
+check('If-Unmodified-Since with Last-Modified gives 200', $s === 200);
+
+[$s] = call('DELETE', $path, null, ['If-Unmodified-Since' => 'Mon, 01 Jan 2001 00:00:00 GMT']);
+check('DELETE with an old If-Unmodified-Since gives 412', $s === 412);
+
 [$s] = call('PATCH', $path, '{"level":0}');
 check('level 0 gives 422', $s === 422);
 
