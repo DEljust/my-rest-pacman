@@ -119,6 +119,9 @@ check('a day-old game is gone from every request', $s === 404 && ($h2['x-total-c
 check('POST /games gives 201 and Location', $s === 201 && str_ends_with($h['location'] ?? '', '/games/' . $game['id']));
 check('POST /games keeps defaults', $game['lives'] === 5 && $game['score'] === 0 && $game['level'] === 1);
 $path = '/games/' . $game['id'];
+$createdTag = $h['etag'] ?? '';
+[, $h] = call('GET', $path);
+check('POST /games sends the same ETag as GET', $createdTag !== '' && $createdTag === ($h['etag'] ?? ''));
 
 [$s, $h, $b] = call('GET', '/games?limit=1');
 check('GET /games pages with X-Total-Count', $s === 200 && count($b) === 1 && ($h['x-total-count'] ?? '') === '1');

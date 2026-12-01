@@ -79,6 +79,11 @@ function etag(array $game): string
     return '"' . substr(md5(json_encode($game)), 0, 12) . '"';
 }
 
+function http_date(string $iso): string
+{
+    return gmdate('D, d M Y H:i:s', strtotime($iso)) . ' GMT';
+}
+
 function live_games(array $games): array
 {
     return array_filter($games, fn($x) => strtotime($x['updated_at']) > time() - 86400);
@@ -239,7 +244,8 @@ if ($id === null) {
         $g[$game['id']] = $game;
         return [$g, null];
     });
-    respond(201, $game, ['Location' => $_SERVER['SCRIPT_NAME'] . '/games/' . $game['id']]);
+    respond(201, $game, ['Location' => $_SERVER['SCRIPT_NAME'] . '/games/' . $game['id'],
+                         'ETag' => etag($game), 'Last-Modified' => http_date($game['updated_at'])]);
 }
 
 // ---------- /games/{id} ----------
@@ -249,7 +255,7 @@ if ($method === 'GET') {
     $game = with_store('games.json', fn($g) => [live_games($g), live_games($g)[$id] ?? null]);
     if (!$game) fail(404, $notFound);
     $tag  = etag($game);
-    $head = ['ETag' => $tag, 'Last-Modified' => gmdate('D, d M Y H:i:s', strtotime($game['updated_at'])) . ' GMT'];
+    $head = ['ETag' => $tag, 'Last-Modified' => http_date($game['updated_at'])];
     $inm  = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
     $ims  = strtotime($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '');
     if (etag_listed($inm, $tag)) respond(304, null, $head);
