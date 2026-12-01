@@ -212,7 +212,7 @@ if ($resource === 'scores') {
     });
     if ($wait > 0) {
         fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.',
-             ['Retry-After' => (string) $wait, 'X-RateLimit-Remaining' => '0']);
+             ['Retry-After' => (string) $wait, 'X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => '0']);
     }
     $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
     $rank = with_store('scores.json', function ($s) use ($entry) {
@@ -222,7 +222,7 @@ if ($resource === 'scores') {
         $i = array_search($entry, $top, true);
         return [$top, $i === false ? null : $i + 1];
     });
-    respond(201, [...$entry, 'rank' => $rank], ['X-RateLimit-Remaining' => (string) $left]);
+    respond(201, [...$entry, 'rank' => $rank], ['X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => (string) $left]);
 }
 
 // ---------- /games ----------

@@ -56,6 +56,7 @@ check('bad limit gives 400', $s === 400);
 [$s, $h, $b] = call('POST', '/scores', '{"name":"ABC","score":500,"level":2}');
 check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'] === 2);
 check('X-RateLimit-Remaining counts down from 5', ($h['x-ratelimit-remaining'] ?? '') === '4');
+check('X-RateLimit-Limit says 5 per minute', ($h['x-ratelimit-limit'] ?? '') === '5');
 check('the first score is rank 1', $b['rank'] === 1);
 
 [$s, $h] = call('GET', '/scores');
