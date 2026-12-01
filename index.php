@@ -446,7 +446,9 @@ function renderDetail(e) {
   const pretty = b => b == null ? "(no body)" : typeof b === "string" ? b : JSON.stringify(b, null, 2);
   let reqBody = e.reqBody;
   try { reqBody = reqBody && JSON.parse(reqBody); } catch { /* show raw text */ }
-  const statusInfo = STATUS_INFO[e.status] || (e.status >= 500 ? "5xx: something broke on the server." : "");
+  const statusInfo = e.statusText === "network error"
+    ? "The request never reached the server, so there is no status code. Is the PHP server still running?"
+    : STATUS_INFO[e.status] || (e.status >= 500 ? "5xx: something broke on the server." : "");
   const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
   const extra = Object.entries(e.reqHeaders).filter(([k]) => k !== "Accept").map(([k, v]) => `-H ${quote(`${k}: ${v}`)}`);
   const curl = [e.method === "HEAD" ? "curl -I" : "curl -i", !["GET", "HEAD"].includes(e.method) && `-X ${e.method}`, quote(e.fullUrl), ...extra,
