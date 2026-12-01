@@ -835,7 +835,7 @@ entry.querySelector("form").addEventListener("submit", async e => {
   }
 });
 nameInput.addEventListener("keydown", e => {
-  if (e.key === "Escape") { entry.classList.remove("open"); nameInput.blur(); }
+  if (e.key === "Escape") { entry.classList.remove("open"); nameInput.blur(); saveNote = { text: "SCORE SKIPPED", color: C.muted }; }
 });
 async function loadScores(note) {
   const r = await api("GET", "/scores", null, note);
