@@ -359,6 +359,7 @@ const LESSONS = [
   ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
   ["Visit a URL that does not exist", "GET", "/nope", "", "404 Not Found."],
   ["List running games", "GET", "/games", "", "Start a game first, then send this. Your game is in the list."],
+  ["Ask if the game list changed", "GET", "/games", "", "Send it, copy the ETag into the header box, and send again: 304 until a game starts, ends or autosaves.", 'If-None-Match: "paste-etag-here"'],
   ["Page through games", "GET", "/games?limit=1&offset=0", "", "One game per page. X-Total-Count says how many there are, so raise offset to see the next one."],
   ["Follow the Link header", "GET", "/games?limit=1&offset=0", "", "With two or more games running, the Link header gives the URL of the next page (rel=\"next\") and the one before (rel=\"prev\"). Copy one into the path box and send it."],
   ["Read your current game", "GET", "/games/{id}", "", "Start a game first. GET is safe: send it as often as you like."],
