@@ -395,7 +395,8 @@ async function api(method, path, body = null, note = "", extra = {}) {
     // PHP's dev server doesn't know the name for 422, so fill it in
     entry.statusText = res.status === 422 ? "Unprocessable Content" : res.statusText;
     if (path.startsWith("/games/")) lastEtag = res.headers.get("etag") || lastEtag;
-    for (const h of ["content-type", "cache-control", "location", "allow", "etag", "last-modified", "retry-after", "x-ratelimit-remaining", "x-total-count", "link"]) {
+    for (const h of ["content-type", "cache-control", "vary", "x-content-type-options", "location", "allow", "etag", "last-modified",
+                     "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-total-count", "link"]) {
       const v = res.headers.get(h);
       if (v) entry.resHeaders[h] = v;
     }
