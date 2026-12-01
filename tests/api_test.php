@@ -179,6 +179,7 @@ check('HEAD game sends the ETag without a body', $s === 200 && ($h['etag'] ?? ''
 
 [$s, $h] = call('OPTIONS', $path);
 check('OPTIONS game lists its methods', $s === 204 && ($h['allow'] ?? '') === 'GET, PUT, PATCH, DELETE, HEAD, OPTIONS');
+check('OPTIONS game lists the PATCH formats in Accept-Patch', str_contains($h['accept-patch'] ?? '', 'application/merge-patch+json'));
 
 [$s] = call('POST', $path, '{"score":1}');
 check('POST on one game gives 405', $s === 405);

@@ -176,7 +176,11 @@ $allowed = match (true) {
 };
 $allow = implode(', ', [...$allowed, 'HEAD', 'OPTIONS']);
 
-if ($method === 'OPTIONS') respond(204, null, ['Allow' => $allow]);
+if ($method === 'OPTIONS') {
+    respond(204, null, in_array('PATCH', $allowed, true)
+        ? ['Allow' => $allow, 'Accept-Patch' => 'application/json, application/merge-patch+json']
+        : ['Allow' => $allow]);
+}
 $accept = $_SERVER['HTTP_ACCEPT'] ?? '*/*';
 if (!accepts_json($accept)) {
     fail(406, 'This API only answers in JSON. Send "Accept: application/json" or leave the header out.');
