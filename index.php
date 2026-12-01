@@ -851,7 +851,7 @@ addEventListener("keydown", e => {
   if (e.target.closest("input, textarea, select")) return;
   const k = e.key.toLowerCase();
   if (KEYS[k]) { e.preventDefault(); steer(KEYS[k]); }
-  else if (k === "enter" || k === " ") { e.preventDefault(); startKey(); }
+  else if ((k === "enter" || k === " ") && !e.target.closest("button")) { e.preventDefault(); startKey(); }
   else if (k === "p" && canPause()) paused = !paused;
   else if (k === "escape" && canPause()) paused = true;
   else if (k === "m") toggleMute();
