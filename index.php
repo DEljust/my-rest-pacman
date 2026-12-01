@@ -334,7 +334,7 @@ const STATUS_INFO = {
   413: "413 Payload Too Large: the body is bigger than the server accepts. This API takes up to 1 KB.",
   415: "415 Unsupported Media Type: the Content-Type header names a format the server does not accept. This API only reads application/json.",
   406: "406 Not Acceptable: your Accept header asked for a format the server cannot send. This API only speaks JSON.",
-  412: "412 Precondition Failed: your If-Match ETag is out of date. Someone changed the resource after you read it, so the server refused to overwrite it.",
+  412: "412 Precondition Failed: your If-Match ETag or If-Unmodified-Since date is out of date. Someone changed the resource after you read it, so the server refused to overwrite it.",
   422: "422 Unprocessable: the JSON was readable, but the data in it broke a rule.",
   429: "429 Too Many Requests: you hit the rate limit. The Retry-After header says how many seconds to wait.",
   500: "500 Internal Server Error: the request was fine, but the server failed. This is the server's fault, not yours.",
@@ -372,6 +372,7 @@ const LESSONS = [
   ["Ask if the game changed (ETag)", "GET", "/games/{id}", "", "Read your game first and look at the ETag header. This sends it back in If-None-Match: 304 if nothing changed. The game saves every 10 seconds, so wait too long and you get 200 with a new ETag.", "If-None-Match: {etag}"],
   ["Ask by date (If-Modified-Since)", "GET", "/games/{id}", "", "Paste the Last-Modified value from your last read into the header. 304 until the game saves again.", 'If-Modified-Since: Mon, 01 Jan 2001 00:00:00 GMT'],
   ["Update only if nobody else did", "PATCH", "/games/{id}", '{"lives":5}', "If-Match says: only change it if it still has this ETag. Send it twice: 200, then 412, because your first PATCH changed the ETag.", "If-Match: {etag}"],
+  ["Update only if not changed since a date", "PATCH", "/games/{id}", '{"lives":5}', "412, because the game changed after 2001. Paste the Last-Modified value from your last read into the header and you get 200 instead.", "If-Unmodified-Since: Mon, 01 Jan 2001 00:00:00 GMT"],
 ];
 const apiLog = [];
 let selectedEntry = null, lastEtag = null;
