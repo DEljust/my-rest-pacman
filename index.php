@@ -365,6 +365,7 @@ const LESSONS = [
   ["Follow the Link header", "GET", "/games?limit=1&offset=0", "", "With two or more games running, the Link header gives the URL of the next page (rel=\"next\") and the one before (rel=\"prev\"). Copy one into the path box and send it."],
   ["Read your current game", "GET", "/games/{id}", "", "Start a game first. GET is safe: send it as often as you like."],
   ["Change one field with PATCH", "PATCH", "/games/{id}", '{"lives":9}', "Only lives changes. Watch the game: you now have 9 lives on the server, but not on screen."],
+  ["PATCH as a merge patch", "PATCH", "/games/{id}", '{"score":42}', "200. application/merge-patch+json is the standard name for \"change only these fields\". OPTIONS lists it in the Accept-Patch header. Try the same type with PUT and get 415.", "Content-Type: application/merge-patch+json"],
   ["Misspell a field", "PATCH", "/games/{id}", '{"lifes":9}', "422, and the error names the field. Ignoring it quietly would hide your typo."],
   ["PUT with a missing field", "PUT", "/games/{id}", '{"score":10}', "422: PUT replaces everything, so it needs every field."],
   ["Replace the game with PUT", "PUT", "/games/{id}", '{"score":0,"lives":1,"level":1}', "200. Send it twice: the result is the same. That is what idempotent means."],
