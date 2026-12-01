@@ -863,7 +863,7 @@ function steer(d) {
 }
 function toggleMute() { muted = !muted; store.set("chipchase.muted", muted ? "1" : "0"); }
 function startKey() { if (state === "title" || (state === "over" && !entryOpen())) newGame(); }
-const canPause = () => state === "play" || state === "ready";
+const canPause = () => state === "play" || state === "ready" || state === "clear";
 addEventListener("keydown", e => {
   if (e.target.closest("input, textarea, select")) return;
   const k = e.key.toLowerCase();
