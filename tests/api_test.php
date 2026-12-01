@@ -123,6 +123,12 @@ check('JSON with q=0 gives 406', $s === 406);
 [$s] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
 
+[$s] = call('GET', '/scores/');
+check('a trailing slash still finds /scores', $s === 200);
+
+[$s, , $b] = call('GET', '');
+check('the bare API URL points to /scores and /games', $s === 404 && str_contains($b['error'] ?? '', '/scores'));
+
 $old = date('c', time() - 2 * 86400);
 file_put_contents("$dir/games.json", json_encode(['old1' => ['id' => 'old1', 'score' => 0, 'lives' => 3, 'level' => 1, 'started_at' => $old, 'updated_at' => $old]]));
 [$s] = call('GET', '/games/old1');
