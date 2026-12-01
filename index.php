@@ -476,7 +476,9 @@ function renderDetail(e) {
 }
 
 document.getElementById("api-clear").addEventListener("click", () => { apiLog.length = 0; selectedEntry = null; renderLog(); });
-document.getElementById("api-filter").addEventListener("change", () => { selectedEntry = null; renderLog(); });
+const filterSelect = document.getElementById("api-filter");
+filterSelect.value = store.get("chipchase.filter") || "";
+filterSelect.addEventListener("change", () => { store.set("chipchase.filter", filterSelect.value); selectedEntry = null; renderLog(); });
 const lessonSelect = document.getElementById("try-lesson");
 LESSONS.forEach(([title], i) => lessonSelect.append(new Option(title, i)));
 lessonSelect.addEventListener("change", () => {
