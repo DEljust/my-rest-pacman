@@ -199,8 +199,9 @@ check('If-Modified-Since with Last-Modified gives 304', $s === 304);
 [$s] = call('GET', $path, null, ['If-Modified-Since' => 'Mon, 01 Jan 2001 00:00:00 GMT']);
 check('an old If-Modified-Since gives 200', $s === 200);
 
-[$s, , $b] = call('PATCH', $path, '{"score":900}', ['If-Match' => $etag]);
+[$s, $h, $b] = call('PATCH', $path, '{"score":900}', ['If-Match' => $etag]);
 check('PATCH changes one field', $s === 200 && $b['score'] === 900 && $b['lives'] === 5);
+check('PATCH sends the new Last-Modified', isset($h['last-modified']));
 
 [$s] = call('PATCH', $path, '{"score":1}', ['If-Match' => $etag]);
 check('stale If-Match gives 412', $s === 412);

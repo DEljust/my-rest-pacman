@@ -310,7 +310,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
     });
     if ($game === null) fail(404, $notFound);
     if ($game === false) fail(412, 'The game changed since you read it, so your If-Match or If-Unmodified-Since is out of date. GET it again for the new ETag.');
-    respond(200, $game, ['ETag' => etag($game)]);
+    respond(200, $game, ['ETag' => etag($game), 'Last-Modified' => http_date($game['updated_at'])]);
 }
 
 // DELETE
