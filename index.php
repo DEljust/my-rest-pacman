@@ -461,7 +461,13 @@ function renderDetail(e) {
     navigator.clipboard.writeText(curl).then(() => { copy.textContent = "COPIED"; }, () => { copy.textContent = "CAN'T COPY"; })
       .then(() => setTimeout(() => { copy.textContent = "COPY"; }, 1500));
   });
-  box.replaceChildren(head, status,
+  const resend = el("button", "copy", "RESEND");
+  resend.type = "button";
+  resend.addEventListener("click", () => {
+    selectedEntry = null;
+    api(e.method, e.url.replace("/" + API_BASE, ""), e.reqBody, "sent again by you", { ...e.reqHeaders });
+  });
+  box.replaceChildren(resend, head, status,
     el("p", "", METHOD_INFO[e.method] || ""), el("p", "", statusInfo),
     el("h3", "", "REQUEST"), el("pre", "", `${e.method} ${e.url}\n${lines(e.reqHeaders)}\n\n${pretty(reqBody)}`),
     el("h3", "", "RESPONSE"), el("pre", "", `${e.status} ${e.statusText}\n${lines(e.resHeaders)}\n\n${pretty(e.resBody)}`),
