@@ -150,6 +150,9 @@ check('Link on the last page points back only', str_contains($h['link'] ?? '', '
 [$s, $h, $b] = call('GET', '/games?offset=5');
 check('an offset past the end gives an empty page', $s === 200 && $b === [] && ($h['x-total-count'] ?? '') === '2');
 
+[$s, $h, , $raw] = call('HEAD', '/games?limit=1');
+check('HEAD /games keeps X-Total-Count and Link with no body', $s === 200 && ($h['x-total-count'] ?? '') === '2' && isset($h['link']) && $raw === '');
+
 [$s] = call('GET', '/games?limit=21');
 check('a limit over 20 gives 400', $s === 400);
 
