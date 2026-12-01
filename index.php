@@ -346,6 +346,7 @@ const LESSONS = [
   ["Ask for only the top 3", "GET", "/scores?limit=3", "", "Everything after ? is the query string. It filters a GET without changing the URL of the resource."],
   ["Filter by player", "GET", "/scores?name=YOU", "", "Only the scores saved as YOU. Add &limit=1 to combine two query values."],
   ["Send a bad query value", "GET", "/scores?limit=99", "", "400: the server could not use what you sent."],
+  ["Misspell a query value", "GET", "/scores?limt=3", "", "400, and the error names limt. Ignoring it would quietly give you all 5 scores."],
   ["Create a high score", "POST", "/scores", '{"name":"YOU","score":100}', "201 Created. The body echoes what was saved."],
   ["Hit the rate limit", "POST", "/scores", '{"name":"SPM","score":1}', "Press SEND quickly 6 times. X-RateLimit-Remaining counts down 4, 3, 2, 1, 0, then the 6th gets 429 with a Retry-After header."],
   ["Break a rule", "POST", "/scores", '{"name":"toolong","score":-5}', "422: the JSON is fine, but the data is not allowed. Read the error message."],
