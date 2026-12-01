@@ -68,6 +68,9 @@ check('a lower score gets rank 2', $b['rank'] === 2);
 [$s, , $b] = call('GET', '/scores?name=XYZ');
 check('?name= keeps only that player', $s === 200 && count($b) === 1 && $b[0]['name'] === 'XYZ');
 
+[$s, , $b] = call('GET', '/scores?limt=3');
+check('a misspelled query value gives 400 naming it', $s === 400 && str_contains($b['error'] ?? '', 'limt'));
+
 [$s] = call('GET', '/scores?name=xyz');
 check('lowercase ?name= gives 400', $s === 400);
 

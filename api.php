@@ -186,6 +186,16 @@ if (!in_array($method, $allowed, true)) {
     fail(405, "$where does not support $method.", ['Allow' => $allow]);
 }
 
+$known = match (true) {
+    $method !== 'GET' || $id !== null => [],
+    $resource === 'scores'            => ['limit', 'name'],
+    default                           => ['limit', 'offset'],
+};
+$unknown = array_diff(array_keys($_GET), $known);
+if ($unknown) {
+    fail(400, 'Unknown query value "' . reset($unknown) . '".' . ($known ? ' This URL takes "' . implode('" and "', $known) . '".' : ' This request takes none.'));
+}
+
 // ---------- /scores ----------
 if ($resource === 'scores') {
     if ($method === 'GET') {
