@@ -62,6 +62,8 @@ check('the first score is rank 1', $b['rank'] === 1);
 [$s, $h] = call('GET', '/scores');
 [$s2] = call('GET', '/scores', null, ['If-None-Match' => $h['etag'] ?? '']);
 check('GET /scores with its ETag gives 304', $s === 200 && $s2 === 304);
+[$s] = call('GET', '/scores', null, ['If-Modified-Since' => $h['last-modified'] ?? '']);
+check('GET /scores with its Last-Modified gives 304', isset($h['last-modified']) && $s === 304);
 
 [, , $b] = call('POST', '/scores', '{"name":"XYZ","score":50}');
 check('a lower score gets rank 2', $b['rank'] === 2);

@@ -206,9 +206,14 @@ if ($resource === 'scores') {
         $scores = with_store('scores.json', fn($s) => [$s, $s]);
         if ($name !== null) $scores = array_values(array_filter($scores, fn($x) => $x['name'] === $name));
         $scores = array_slice($scores, 0, (int) $limit);
-        $tag = etag($scores);
-        if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $tag)) respond(304, null, ['ETag' => $tag]);
-        respond(200, $scores, ['ETag' => $tag]);
+        $head = ['ETag' => etag($scores)];
+        $newest = $scores ? max(array_map(fn($x) => strtotime($x['saved_at']), $scores)) : null;
+        if ($newest) $head['Last-Modified'] = http_date(date('c', $newest));
+        $inm = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
+        $ims = strtotime($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '');
+        if (etag_listed($inm, $head['ETag'])) respond(304, null, $head);
+        if ($inm === null && $ims && $newest && $ims >= $newest) respond(304, null, $head);
+        respond(200, $scores, $head);
     }
     $name  = $body['name'] ?? null;
     $score = $body['score'] ?? null;
