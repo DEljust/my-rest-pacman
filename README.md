@@ -35,9 +35,9 @@ The game talks to `api.php` while you play:
 | Method | Path | What it does | Success |
 |---|---|---|---|
 | `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer, `?name=ABC` for one player. Sends an `ETag` | 200 |
-| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5) and `X-RateLimit-Remaining` | 201 |
-| `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header and the next and previous pages in `Link` | 200 |
-| `POST` | `/api.php/games` | Start a game, returns a `Location` header. Body is optional: `{"lives":3}` | 201 |
+| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5), `X-RateLimit-Limit` and `X-RateLimit-Remaining` | 201 |
+| `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header and the next and previous pages in `Link`. Sends an `ETag` | 200 |
+| `POST` | `/api.php/games` | Start a game, returns `Location`, `ETag` and `Last-Modified` headers. Body is optional: `{"lives":3}` | 201 |
 | `GET` | `/api.php/games/{id}` | Read one game | 200 |
 | `PUT` | `/api.php/games/{id}` | Replace the whole game: `{"score":500,"lives":2,"level":3}` | 200 |
 | `PATCH` | `/api.php/games/{id}` | Update some fields: `{"score":500}` | 200 |
@@ -45,15 +45,16 @@ The game talks to `api.php` while you play:
 | `HEAD` | any `GET` above | Same status and headers as `GET`, but no body | 200 |
 | `OPTIONS` | any of the above | List the allowed methods in the `Allow` header | 204 |
 
-Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: application/json`. Every response sends `Cache-Control: no-cache`, so the browser always checks with the server first.
+Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: application/json`. Every response sends `Cache-Control: no-cache`, so the browser always checks with the server first, `Vary: Accept`, because the `Accept` header can change the answer, and `X-Content-Type-Options: nosniff`, so browsers never guess the type.
 
-`GET /scores` and `/games/{id}` also send an `ETag` header, a short fingerprint of the data. Send it back to make a request conditional:
+`GET /scores`, `/games` and `/games/{id}` also send an `ETag` header, a short fingerprint of the data. Send it back to make a request conditional:
 
 | Header | On | What happens |
 |---|---|---|
 | `If-None-Match: "<etag>"` | `GET` | `304 Not Modified` with no body if nothing has changed. Also takes `*` or a comma-separated list |
 | `If-Modified-Since: <date>` | `GET /games/{id}` | `304` if the game has not changed since that date. Copy it from `Last-Modified` |
 | `If-Match: "<etag>"` | `PUT`, `PATCH`, `DELETE` | `412 Precondition Failed` if someone changed the game since you read it. Also takes `*` (any version) or a list. Weak `W/` tags never match here |
+| `If-Unmodified-Since: <date>` | `PUT`, `PATCH`, `DELETE` | `412` if the game changed after that date. Ignored when `If-Match` is sent |
 
 Games that have not changed for a day are dropped and give 404.
 
@@ -65,10 +66,10 @@ Errors always come back as JSON, like `{"error": "..."}`:
 | `404` | Nothing lives at that URL, or the game id does not exist |
 | `405` | The URL does not support that method. The `Allow` header lists the ones it does |
 | `406` | Your `Accept` header does not allow JSON, for example `Accept: text/html` or `application/json;q=0` |
-| `412` | Your `If-Match` ETag is out of date |
+| `412` | Your `If-Match` ETag or `If-Unmodified-Since` date is out of date |
 | `413` | The body is bigger than 1 KB |
 | `415` | You sent a body without `Content-Type: application/json` |
-| `422` | The JSON is valid, but the data breaks a rule (a negative score, level 0, PUT with a missing field, a misspelled field, a JSON list instead of an object) |
+| `422` | The JSON is valid, but the data breaks a rule (a negative score, level 0, a number too big: score up to 9999999, lives up to 99, level up to 999, PUT with a missing field, a misspelled field, a JSON list instead of an object) |
 | `429` | You saved more than 5 high scores in a minute. Only scores that pass validation count. Wait for the seconds in `Retry-After` |
 | `500` | Something failed on the server, for example it cannot write the data files |
 
@@ -95,7 +96,7 @@ At the bottom of the inspector, **Pick an experiment** fills in a ready-made req
 4. **Methods a URL allows.** `DELETE /scores` gives 405. `OPTIONS /games/{id}` tells you what is allowed.
 5. **PUT vs PATCH.** PATCH with only `{"lives":9}` keeps everything else. PUT with only `{"score":10}` is refused, because PUT replaces the whole game.
 6. **Idempotency.** Send the same PUT twice: same result. Send the same DELETE twice: 204, then 404. Send the same POST twice: two new things.
-7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game. DELETE with an old `If-Match` is refused the same way.
+7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game. DELETE with an old `If-Match` is refused the same way. `If-Unmodified-Since` does the same with a date instead of an ETag.
 8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Ask for `Accept: text/html` and get 406. Save 6 scores in a minute and watch `X-RateLimit-Remaining` count down to 0, then get 429 with `Retry-After`.
 9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop, and the `Link` header gives the URL of the next and previous pages.
 
@@ -124,7 +125,7 @@ The `-i` flag shows the status line and headers, which is where most of the REST
 php tests/api_test.php
 ```
 
-It starts its own PHP server on a free port picked by the OS with an empty data folder, so it never touches your scores. GitHub Actions runs it on every push.
+It starts its own PHP server on a free port picked by the OS with an empty data folder, so it never touches your scores. GitHub Actions runs it on every push and pull request, on PHP 8.1 to 8.5, and you can start it by hand from the Actions tab.
 
 ## License
 

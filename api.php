@@ -5,8 +5,8 @@ declare(strict_types=1);
 //
 //   GET     /api.php/scores            list the top high scores   query: ?limit=3 (1-5), ?name=ABC
 //   POST    /api.php/scores            add a high score           body: {"name":"ABC","score":1200,"level":2}
-//   GET     /api.php/games             list running games         query: ?limit=10&offset=20, total in X-Total-Count
-//   POST    /api.php/games             start a game -> 201 + Location header
+//   GET     /api.php/games             list running games         query: ?limit=10&offset=20, total in X-Total-Count, sends an ETag
+//   POST    /api.php/games             start a game -> 201 + Location, ETag and Last-Modified headers
 //                                      body (optional): {"score":0,"lives":3,"level":1}
 //   GET     /api.php/games/{id}        read one game
 //   PUT     /api.php/games/{id}        replace the whole game     body: {"score":500,"lives":2,"level":3}
@@ -15,11 +15,12 @@ declare(strict_types=1);
 //   HEAD    (any GET above)            same status and headers as GET, but no body
 //   OPTIONS (any of the above)         list the allowed methods in the Allow header
 //
-//   GET /scores and /games/{id} send an ETag. GET with If-None-Match gives 304 if nothing changed,
+//   GET /scores, /games and /games/{id} send an ETag. GET with If-None-Match gives 304 if nothing changed,
 //   /games/{id} also sends Last-Modified, and GET with If-Modified-Since works like If-None-Match.
-//   PUT/PATCH/DELETE with If-Match gives 412 if the game changed since you read it.
+//   PUT/PATCH/DELETE with If-Match or If-Unmodified-Since gives 412 if the game changed since you read it.
 //
-//   Every response sends Cache-Control: no-cache, so browsers always check with the server.
+//   Every response sends Cache-Control: no-cache, so browsers always check with the server,
+//   plus Vary: Accept and X-Content-Type-Options: nosniff.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache');
