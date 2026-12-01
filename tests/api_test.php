@@ -190,6 +190,9 @@ check('OPTIONS game lists the PATCH formats in Accept-Patch', str_contains($h['a
 [$s] = call('POST', $path, '{"score":1}');
 check('POST on one game gives 405', $s === 405);
 
+[$s, , $b] = call('GET', $path . '?limit=1');
+check('a query value on one game gives 400', $s === 400 && str_contains($b['error'] ?? '', 'takes none'));
+
 [$s] = call('GET', '/games/nope');
 check('unknown game id gives 404', $s === 404);
 
