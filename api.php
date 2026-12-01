@@ -24,6 +24,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache');
 header('Vary: Accept');
+header('X-Content-Type-Options: nosniff');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
 const FIELD_RANGE = ['score' => [0, 9999999], 'lives' => [0, 99], 'level' => [1, 999]];
