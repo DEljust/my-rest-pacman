@@ -25,6 +25,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
+const FIELD_RANGE = ['score' => [0, 9999999], 'lives' => [0, 99], 'level' => [1, 999]];
 const RATE_LIMIT  = 5;
 const RATE_WINDOW = 60;
 const MAX_BODY    = 1024;
@@ -133,12 +134,12 @@ function game_fields(?array $body): array
     return $body ?? [];
 }
 
-// Check that every given field is a whole number of 0 or more (1 or more for level), or fail with 422.
+// Check that every given field is a whole number inside its FIELD_RANGE, or fail with 422.
 function check_counts(array $fields): void
 {
     foreach ($fields as $field => $value) {
-        $min = $field === 'level' ? 1 : 0;
-        if (!is_int($value) || $value < $min) fail(422, "\"$field\" must be a whole number of $min or more.");
+        [$min, $max] = FIELD_RANGE[$field];
+        if (!is_int($value) || $value < $min || $value > $max) fail(422, "\"$field\" must be a whole number from $min to $max.");
     }
 }
 
@@ -198,8 +199,7 @@ if ($resource === 'scores') {
     $score = $body['score'] ?? null;
     if (!is_string($name) || !preg_match('/^[A-Z0-9]{1,3}$/', $name)) fail(422, '"name" must be 1-3 capital letters or digits.');
     $level = $body['level'] ?? 1;
-    if (!is_int($score) || $score < 0) fail(422, '"score" must be a whole number of 0 or more.');
-    if (!is_int($level) || $level < 1) fail(422, '"level" must be a whole number of 1 or more.');
+    check_counts(['score' => $score, 'level' => $level]);
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     [$wait, $left] = with_store('ratelimit.json', function ($r) use ($ip) {
         $r = array_filter(array_map(fn($ts) => array_values(array_filter($ts, fn($t) => $t > time() - RATE_WINDOW)), $r));

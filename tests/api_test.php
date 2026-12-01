@@ -73,6 +73,9 @@ check('lowercase ?name= gives 400', $s === 400);
 [$s] = call('POST', '/scores', '{"name":"toolong","score":-5}');
 check('invalid score gives 422', $s === 422);
 
+[$s] = call('POST', '/scores', '{"name":"BIG","score":10000000}');
+check('a score over 9999999 gives 422', $s === 422);
+
 [$s] = call('POST', '/scores', '[1, 2, 3]');
 check('a JSON list instead of an object gives 422', $s === 422);
 
@@ -146,6 +149,9 @@ check('a limit over 20 gives 400', $s === 400);
 
 [$s] = call('POST', '/games', '{"lives":-1}');
 check('POST /games with negative lives gives 422', $s === 422);
+
+[$s, , $b] = call('POST', '/games', '{"lives":100}');
+check('POST /games with 100 lives gives 422 with the range', $s === 422 && str_contains($b['error'] ?? '', 'from 0 to 99'));
 
 [$s] = call('POST', '/games', '{"score":"lots"}');
 check('POST /games with a text score gives 422', $s === 422);
