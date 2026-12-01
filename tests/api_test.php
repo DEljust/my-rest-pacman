@@ -246,6 +246,9 @@ check('If-Unmodified-Since with Last-Modified gives 200', $s === 200);
 [$s] = call('DELETE', $path, null, ['If-Unmodified-Since' => 'Mon, 01 Jan 2001 00:00:00 GMT']);
 check('DELETE with an old If-Unmodified-Since gives 412', $s === 412);
 
+[$s] = call('PATCH', $path, '{}');
+check('PATCH with an empty object gives 422', $s === 422);
+
 [$s] = call('PATCH', $path, '{"level":0}');
 check('level 0 gives 422', $s === 422);
 
