@@ -126,9 +126,13 @@ check('POST /games sends the same ETag as GET', $createdTag !== '' && $createdTa
 [$s, $h, $b] = call('GET', '/games?limit=1');
 check('GET /games pages with X-Total-Count', $s === 200 && count($b) === 1 && ($h['x-total-count'] ?? '') === '1');
 check('one page of one game has no Link header', !isset($h['link']));
+[$s] = call('GET', '/games?limit=1', null, ['If-None-Match' => $h['etag'] ?? '']);
+check('GET /games with its ETag gives 304', $s === 304);
 
+[, $before] = call('GET', '/games?limit=1');
 call('POST', '/games');
 [$s, $h] = call('GET', '/games?limit=1');
+check('a new game changes the ETag of GET /games', ($before['etag'] ?? '') !== ($h['etag'] ?? ''));
 check('Link points to the next page', str_contains($h['link'] ?? '', '/games?limit=1&offset=1>; rel="next"'));
 
 [$s, $h] = call('GET', '/games?limit=1&offset=1');

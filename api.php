@@ -229,9 +229,11 @@ if ($id === null) {
         $links = [];
         if ($o + $l < $total) $links[] = '<' . $base . ($o + $l) . '>; rel="next"';
         if ($o > 0) $links[] = '<' . $base . max(0, $o - $l) . '>; rel="prev"';
-        $head  = ['X-Total-Count' => (string) $total];
+        $page  = array_slice($games, $o, $l);
+        $head  = ['X-Total-Count' => (string) $total, 'ETag' => etag([$page, $total])];
         if ($links) $head['Link'] = implode(', ', $links);
-        respond(200, array_slice($games, $o, $l), $head);
+        if (etag_listed($_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $head['ETag'])) respond(304, null, $head);
+        respond(200, $page, $head);
     }
     // POST: the body is optional; any field left out gets its default.
     $start = game_fields($body);
