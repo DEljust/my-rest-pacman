@@ -209,6 +209,12 @@ check('stale If-Match gives 412', $s === 412);
 [$s, , $b] = call('PATCH', $path, '{"lifes":9}');
 check('a misspelled field gives 422 naming it', $s === 422 && str_contains($b['error'] ?? '', 'lifes'));
 
+[$s] = call('PATCH', $path, '{"lives":6}', ['Content-Type' => 'application/merge-patch+json']);
+check('PATCH takes application/merge-patch+json', $s === 200);
+
+[$s] = call('PUT', $path, '{"score":1,"lives":1,"level":1}', ['Content-Type' => 'application/merge-patch+json']);
+check('PUT with merge-patch+json gives 415', $s === 415);
+
 [$s] = call('PATCH', $path, '{"lives":5}', ['If-Match' => '*']);
 check('If-Match * updates any existing game', $s === 200);
 
