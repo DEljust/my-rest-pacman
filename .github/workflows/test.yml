@@ -18,5 +18,5 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-      - run: php -l api.php && php -l index.php
+      - run: php -l api.php && php -l index.php && php -l tests/api_test.php
       - run: php tests/api_test.php
