@@ -10,13 +10,14 @@ declare(strict_types=1);
 //                                      body (optional): {"score":0,"lives":3,"level":1}
 //   GET     /api.php/games/{id}        read one game
 //   PUT     /api.php/games/{id}        replace the whole game     body: {"score":500,"lives":2,"level":3}
-//   PATCH   /api.php/games/{id}        update some fields         body: {"score":500}
+//   PATCH   /api.php/games/{id}        update some fields         body: {"score":500}, also as application/merge-patch+json
 //   DELETE  /api.php/games/{id}        end a game -> 204 No Content
 //   HEAD    (any GET above)            same status and headers as GET, but no body
-//   OPTIONS (any of the above)         list the allowed methods in the Allow header
+//   OPTIONS (any of the above)         list the allowed methods in the Allow header, and Accept-Patch for /games/{id}
 //
 //   GET /scores, /games and /games/{id} send an ETag. GET with If-None-Match gives 304 if nothing changed,
-//   /games/{id} also sends Last-Modified, and GET with If-Modified-Since works like If-None-Match.
+//   /scores and /games/{id} also send Last-Modified, and GET with If-Modified-Since works like If-None-Match.
+//   A query value a URL does not know gives 400.
 //   PUT/PATCH/DELETE with If-Match or If-Unmodified-Since gives 412 if the game changed since you read it.
 //
 //   Every response sends Cache-Control: no-cache, so browsers always check with the server,
