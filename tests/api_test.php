@@ -185,6 +185,9 @@ check('an offset past the end gives an empty page', $s === 200 && $b === [] && (
 [$s, $h, , $raw] = call('HEAD', '/games?limit=1');
 check('HEAD /games keeps X-Total-Count and Link with no body', $s === 200 && ($h['x-total-count'] ?? '') === '2' && isset($h['link']) && $raw === '');
 
+[$s, $h] = call('GET', '/games?limit=5&offset=1');
+check('the prev Link never goes below offset 0', str_contains($h['link'] ?? '', 'limit=5&offset=0>; rel="prev"'));
+
 [$s] = call('GET', '/games?limit=21');
 check('a limit over 20 gives 400', $s === 400);
 
