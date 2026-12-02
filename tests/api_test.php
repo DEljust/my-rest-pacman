@@ -191,6 +191,10 @@ check('the prev Link never goes below offset 0', str_contains($h['link'] ?? '', 
 [$s] = call('GET', '/games?limit=21');
 check('a limit over 20 gives 400', $s === 400);
 
+[$s] = call('GET', '/games?limit=0');
+[$s2] = call('GET', '/games?offset=-1');
+check('limit=0 and a negative offset give 400', $s === 400 && $s2 === 400);
+
 [$s] = call('POST', '/games', '{"lives":-1}');
 check('POST /games with negative lives gives 422', $s === 422);
 
