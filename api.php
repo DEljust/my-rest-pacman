@@ -158,6 +158,7 @@ $body   = json_decode($raw, true);
 $type   = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
 
 if (strlen($raw) > MAX_BODY) fail(413, 'The body is too big. Keep it under ' . MAX_BODY . ' bytes.');
+if ($raw !== '' && in_array($method, ['GET', 'HEAD', 'DELETE'], true)) fail(400, "$method does not take a body. Leave it empty.");
 $types = $method === 'PATCH' ? ['application/json', 'application/merge-patch+json'] : ['application/json'];
 if ($raw !== '' && !in_array($type, $types, true)) {
     fail(415, 'Send the body as JSON with the header "Content-Type: application/json".');

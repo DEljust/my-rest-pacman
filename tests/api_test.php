@@ -123,6 +123,9 @@ check('Accept that includes JSON gives 200', $s === 200);
 [$s] = call('GET', '/scores', null, ['Accept' => 'application/json;q=0']);
 check('JSON with q=0 gives 406', $s === 406);
 
+[$s, , $b] = call('GET', '/scores', '{"limit":3}');
+check('GET with a body gives 400', $s === 400 && str_contains($b['error'] ?? '', 'does not take a body'));
+
 [$s] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
 
