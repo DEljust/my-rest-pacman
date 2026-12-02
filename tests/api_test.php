@@ -126,8 +126,9 @@ check('JSON with q=0 gives 406', $s === 406);
 [$s, , $b] = call('GET', '/scores', '{"limit":3}');
 check('GET with a body gives 400', $s === 400 && str_contains($b['error'] ?? '', 'does not take a body'));
 
-[$s] = call('GET', '/nope');
+[$s, , $b] = call('GET', '/nope');
 check('unknown URL gives 404', $s === 404);
+check('an error body repeats its status code', ($b['status'] ?? null) === 404);
 
 [$s] = call('GET', '/scores/');
 check('a trailing slash still finds /scores', $s === 200);

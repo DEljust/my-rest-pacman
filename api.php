@@ -48,7 +48,7 @@ function respond(int $status, mixed $data = null, array $headers = []): never
 
 function fail(int $status, string $message, array $headers = []): never
 {
-    respond($status, ['error' => $message], $headers);
+    respond($status, ['error' => $message, 'status' => $status], $headers);
 }
 
 // Anything unexpected (a bug, a full disk, a folder we can't write to) becomes a JSON 500,
