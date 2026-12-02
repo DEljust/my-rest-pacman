@@ -358,6 +358,7 @@ const LESSONS = [
   ["Ask for HTML instead of JSON", "GET", "/scores", "", "406: the Accept header says you only take HTML, and this API only sends JSON.", "Accept: text/html"],
   ["Use the wrong method", "DELETE", "/scores", "", "405, plus an Allow header listing the methods that do work."],
   ["Ask what is allowed", "OPTIONS", "/games/{id}", "", "204 with no body. Look at the Allow header."],
+  ["Ask what POST takes", "OPTIONS", "/games", "", "204. Allow lists the methods, and Accept-Post names the body format POST reads: application/json."],
   ["Ask for headers only (HEAD)", "HEAD", "/scores", "", "200 with the same headers as GET, but the body is empty."],
   ["Visit a URL that does not exist", "GET", "/nope", "", "404 Not Found."],
   ["List running games", "GET", "/games", "", "Start a game first, then send this. Your game is in the list."],
