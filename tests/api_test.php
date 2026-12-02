@@ -69,6 +69,8 @@ check('GET /scores with its Last-Modified gives 304', isset($h['last-modified'])
 check('a lower score gets rank 2', $b['rank'] === 2);
 [$s, , $b] = call('GET', '/scores?name=XYZ');
 check('?name= keeps only that player', $s === 200 && count($b) === 1 && $b[0]['name'] === 'XYZ');
+[$s, $h, $b] = call('GET', '/scores?limit=1');
+check('GET /scores sends the total before the limit in X-Total-Count', count($b) === 1 && ($h['x-total-count'] ?? '') === '2');
 
 [$s, , $b] = call('GET', '/scores?limt=3');
 check('a misspelled query value gives 400 naming it', $s === 400 && str_contains($b['error'] ?? '', 'limt'));

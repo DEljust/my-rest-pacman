@@ -211,8 +211,9 @@ if ($resource === 'scores') {
         if ($name !== null && (!is_string($name) || !preg_match(NAME_RULE, $name))) fail(400, NAME_ERROR);
         $scores = with_store('scores.json', fn($s) => [$s, $s]);
         if ($name !== null) $scores = array_values(array_filter($scores, fn($x) => $x['name'] === $name));
+        $total  = count($scores);
         $scores = array_slice($scores, 0, (int) $limit);
-        $head = ['ETag' => etag($scores)];
+        $head = ['ETag' => etag($scores), 'X-Total-Count' => (string) $total];
         $newest = $scores ? max(array_map(fn($x) => strtotime($x['saved_at']), $scores)) : null;
         if ($newest) $head['Last-Modified'] = http_date(date('c', $newest));
         $inm = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
