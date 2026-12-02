@@ -211,6 +211,9 @@ check('a query value on one game gives 400', $s === 400 && str_contains($b['erro
 [$s] = call('GET', '/games/nope');
 check('unknown game id gives 404', $s === 404);
 
+[$s, , , $raw] = call('HEAD', '/games/nope');
+check('HEAD on a missing game gives 404 with no body', $s === 404 && $raw === '');
+
 [$s] = call('GET', $path . '/extra');
 check('a path that is too deep gives 404', $s === 404);
 
