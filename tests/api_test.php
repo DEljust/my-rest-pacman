@@ -227,6 +227,9 @@ check('PATCH sends the new Last-Modified', isset($h['last-modified']));
 [$s] = call('PATCH', $path, '{"score":1}', ['If-Match' => $etag]);
 check('stale If-Match gives 412', $s === 412);
 
+[$s, $h, , $raw] = call('PATCH', $path, '{"score":900}', ['Prefer' => 'return=minimal']);
+check('PATCH with Prefer: return=minimal gives 204 with the new ETag', $s === 204 && $raw === '' && isset($h['etag']));
+
 [$s, , $b] = call('PATCH', $path, '{"lifes":9}');
 check('a misspelled field gives 422 naming it', $s === 422 && str_contains($b['error'] ?? '', 'lifes'));
 
