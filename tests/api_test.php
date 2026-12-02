@@ -156,6 +156,9 @@ $createdTag = $h['etag'] ?? '';
 [, $h] = call('GET', $path);
 check('POST /games sends the same ETag as GET', $createdTag !== '' && $createdTag === ($h['etag'] ?? ''));
 
+[$s, , $b] = call('GET', $path);
+check('the Location of a new game can be read with GET', $s === 200 && $b === $game);
+
 [$s, $h, , $raw] = call('POST', '/games', null, ['Prefer' => 'return=minimal']);
 check('POST /games with Prefer: return=minimal gives 201 with no body', $s === 201 && $raw === '' && isset($h['location'])
       && ($h['preference-applied'] ?? '') === 'return=minimal');
