@@ -133,6 +133,9 @@ check('GET with a body gives 400', $s === 400 && str_contains($b['error'] ?? '',
 check('unknown URL gives 404', $s === 404);
 check('an error body repeats its status code', ($b['status'] ?? null) === 404);
 
+[, $h] = call('GET', '/nope');
+check('errors are sent as JSON too', str_starts_with($h['content-type'] ?? '', 'application/json'));
+
 [$s] = call('GET', '/scores/');
 check('a trailing slash still finds /scores', $s === 200);
 
