@@ -326,5 +326,9 @@ $sorted = $points;
 rsort($sorted);
 check('only the top 5 scores are kept, highest first', count($b) === 5 && $points === $sorted && $points[0] === 900);
 
+[$s, , $b] = call('POST', '/scores', '{"name":"LOW","score":0}');
+[, , $list] = call('GET', '/scores?name=LOW');
+check('a score too low for the top 5 gets rank null and is not kept', $s === 201 && $b['rank'] === null && $list === []);
+
 echo PHP_EOL . "$passed passed, $failed failed" . PHP_EOL;
 exit($failed ? 1 : 0);
