@@ -112,6 +112,7 @@ check('OPTIONS /scores lists GET and POST with no body', $s === 204 && ($h['allo
 
 [$s, $h] = call('OPTIONS', '/games');
 check('OPTIONS lists methods', $s === 204 && ($h['allow'] ?? '') === 'GET, POST, HEAD, OPTIONS');
+check('OPTIONS on a URL that takes POST sends Accept-Post', ($h['accept-post'] ?? '') === 'application/json');
 
 [$s, , , $raw] = call('HEAD', '/scores');
 check('HEAD has no body', $s === 200 && $raw === '');
