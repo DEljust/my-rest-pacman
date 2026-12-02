@@ -373,6 +373,7 @@ const LESSONS = [
   ["Replace the game with PUT", "PUT", "/games/{id}", '{"score":0,"lives":1,"level":1}', "200. Send it twice: the result is the same. That is what idempotent means."],
   ["Delete only if it did not change", "DELETE", "/games/{id}", "", "Read your game first. If the game autosaved since then, the ETag is old and you get 412 instead of 204.", "If-Match: {etag}"],
   ["Ask if the scores changed", "GET", "/scores", "", "Send it, copy the ETag from the response into the header box, and send again: 304 until someone saves a new score.", 'If-None-Match: "paste-etag-here"'],
+  ["Send a body with DELETE", "DELETE", "/games/{id}", '{"id":"abc"}', "400, and the game is still there. The URL already says what to delete, so a body has no meaning. Browsers will not even let a GET carry one."],
   ["Delete the game (send it twice)", "DELETE", "/games/{id}", "", "First time 204, second time 404, because it is already gone."],
   ["Ask if the game changed (ETag)", "GET", "/games/{id}", "", "Read your game first and look at the ETag header. This sends it back in If-None-Match: 304 if nothing changed. The game saves every 10 seconds, so wait too long and you get 200 with a new ETag.", "If-None-Match: {etag}"],
   ["Ask by date (If-Modified-Since)", "GET", "/games/{id}", "", "Paste the Last-Modified value from your last read into the header. 304 until the game saves again.", 'If-Modified-Since: Mon, 01 Jan 2001 00:00:00 GMT'],
