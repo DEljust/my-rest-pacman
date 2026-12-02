@@ -318,5 +318,13 @@ check('rejected scores do not count toward the limit', $s === 201);
 check('sixth score in a minute gives 429 with Retry-After', $s === 429 && (int) ($h['retry-after'] ?? 0) > 0);
 check('429 says no saves are left', ($h['x-ratelimit-remaining'] ?? '') === '0');
 
+file_put_contents("$dir/ratelimit.json", '{}');
+foreach ([300, 900, 100, 700] as $points) call('POST', '/scores', '{"name":"TOP","score":' . $points . '}');
+[, , $b] = call('GET', '/scores');
+$points = array_column($b, 'score');
+$sorted = $points;
+rsort($sorted);
+check('only the top 5 scores are kept, highest first', count($b) === 5 && $points === $sorted && $points[0] === 900);
+
 echo PHP_EOL . "$passed passed, $failed failed" . PHP_EOL;
 exit($failed ? 1 : 0);
