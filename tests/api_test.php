@@ -99,7 +99,7 @@ check('huge body gives 413', $s === 413);
 
 [, $h] = call('GET', '/scores');
 check('responses send Cache-Control: no-cache', ($h['cache-control'] ?? '') === 'no-cache');
-check('responses send Vary: Accept', ($h['vary'] ?? '') === 'Accept');
+check('responses send Vary: Accept, Prefer', ($h['vary'] ?? '') === 'Accept, Prefer');
 check('responses send X-Content-Type-Options: nosniff', ($h['x-content-type-options'] ?? '') === 'nosniff');
 
 [$s, $h] = call('DELETE', '/scores');

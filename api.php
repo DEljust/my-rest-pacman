@@ -21,11 +21,11 @@ declare(strict_types=1);
 //   PUT/PATCH/DELETE with If-Match or If-Unmodified-Since gives 412 if the game changed since you read it.
 //
 //   Every response sends Cache-Control: no-cache, so browsers always check with the server,
-//   plus Vary: Accept and X-Content-Type-Options: nosniff.
+//   plus Vary: Accept, Prefer and X-Content-Type-Options: nosniff.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache');
-header('Vary: Accept');
+header('Vary: Accept, Prefer');
 header('X-Content-Type-Options: nosniff');
 
 const GAME_FIELDS = ['score', 'lives', 'level'];
