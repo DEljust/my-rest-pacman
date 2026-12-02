@@ -329,7 +329,7 @@ const STATUS_INFO = {
   201: "201 Created: something new now exists. The Location header gives its URL.",
   204: "204 No Content: it worked, and there is nothing to send back.",
   304: "304 Not Modified: your If-None-Match ETag still matches, so nothing changed and no body is sent. Your copy is up to date.",
-  400: "400 Bad Request: the server could not read the body. Is it valid JSON?",
+  400: "400 Bad Request: the server could not use what you sent. Is the body valid JSON, and is every query value right?",
   404: "404 Not Found: there is nothing at that URL.",
   405: "405 Method Not Allowed: this URL does not support that method. The Allow header lists the ones it does.",
   413: "413 Payload Too Large: the body is bigger than the server accepts. This API takes up to 1 KB.",
