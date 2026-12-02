@@ -195,7 +195,7 @@ if (!accepts_json($accept)) {
 if ($method === 'HEAD') $method = 'GET';
 if (!in_array($method, $allowed, true)) {
     $where = $id === null ? "/$resource" : "/$resource/{id}";
-    fail(405, "$where does not support $method.", ['Allow' => $allow]);
+    fail(405, "$where does not support $method. Try $allow.", ['Allow' => $allow]);
 }
 
 $known = match (true) {

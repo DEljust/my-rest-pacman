@@ -102,8 +102,9 @@ check('responses send Cache-Control: no-cache', ($h['cache-control'] ?? '') === 
 check('responses send Vary: Accept, Prefer', ($h['vary'] ?? '') === 'Accept, Prefer');
 check('responses send X-Content-Type-Options: nosniff', ($h['x-content-type-options'] ?? '') === 'nosniff');
 
-[$s, $h] = call('DELETE', '/scores');
+[$s, $h, $b] = call('DELETE', '/scores');
 check('DELETE /scores gives 405 with Allow', $s === 405 && str_contains($h['allow'] ?? '', 'GET'));
+check('the 405 error lists the methods that work', str_contains($b['error'] ?? '', 'GET, POST'));
 
 [$s, $h, , $raw] = call('OPTIONS', '/scores');
 check('OPTIONS /scores lists GET and POST with no body', $s === 204 && ($h['allow'] ?? '') === 'GET, POST, HEAD, OPTIONS' && $raw === '');
