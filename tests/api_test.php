@@ -149,6 +149,11 @@ $createdTag = $h['etag'] ?? '';
 [, $h] = call('GET', $path);
 check('POST /games sends the same ETag as GET', $createdTag !== '' && $createdTag === ($h['etag'] ?? ''));
 
+[$s, $h, , $raw] = call('POST', '/games', null, ['Prefer' => 'return=minimal']);
+check('POST /games with Prefer: return=minimal gives 201 with no body', $s === 201 && $raw === '' && isset($h['location'])
+      && ($h['preference-applied'] ?? '') === 'return=minimal');
+call('DELETE', substr($h['location'] ?? '', strlen('/api.php')));
+
 [$s, $h, $b] = call('GET', '/games?limit=1');
 check('GET /games pages with X-Total-Count', $s === 200 && count($b) === 1 && ($h['x-total-count'] ?? '') === '1');
 check('one page of one game has no Link header', !isset($h['link']));

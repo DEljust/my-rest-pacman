@@ -132,6 +132,11 @@ function precondition_ok(?string $ifMatch, ?string $ifUnmodified, array $game): 
     return !$since || strtotime($game['updated_at']) <= $since;
 }
 
+function wants_minimal(): bool
+{
+    return in_array('return=minimal', array_map('trim', explode(',', strtolower($_SERVER['HTTP_PREFER'] ?? ''))), true);
+}
+
 // Pick the game fields out of a body, or fail with 422 if it has any other keys.
 function game_fields(?array $body): array
 {
@@ -283,8 +288,10 @@ if ($id === null) {
         $g[$game['id']] = $game;
         return [$g, null];
     });
-    respond(201, $game, ['Location' => $_SERVER['SCRIPT_NAME'] . '/games/' . $game['id'],
-                         'ETag' => etag($game), 'Last-Modified' => http_date($game['updated_at'])]);
+    $head = ['Location' => $_SERVER['SCRIPT_NAME'] . '/games/' . $game['id'],
+             'ETag' => etag($game), 'Last-Modified' => http_date($game['updated_at'])];
+    if (wants_minimal()) respond(201, null, [...$head, 'Preference-Applied' => 'return=minimal']);
+    respond(201, $game, $head);
 }
 
 // ---------- /games/{id} ----------
