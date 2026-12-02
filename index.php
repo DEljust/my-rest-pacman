@@ -349,7 +349,7 @@ const LESSONS = [
   ["Send a bad query value", "GET", "/scores?limit=99", "", "400: the server could not use what you sent."],
   ["Misspell a query value", "GET", "/scores?limt=3", "", "400, and the error names limt. Ignoring it would quietly give you all 5 scores."],
   ["Create a high score", "POST", "/scores", '{"name":"YOU","score":100}', "201 Created. The body echoes what was saved."],
-  ["Hit the rate limit", "POST", "/scores", '{"name":"SPM","score":1}', "Press SEND quickly 6 times. X-RateLimit-Remaining counts down 4, 3, 2, 1, 0, then the 6th gets 429 with a Retry-After header."],
+  ["Hit the rate limit", "POST", "/scores", '{"name":"SPM","score":1}', "Press SEND quickly 6 times. X-RateLimit-Remaining counts down 4, 3, 2, 1, 0, then the 6th gets 429 with a Retry-After header. X-RateLimit-Reset says how many seconds until a save frees up."],
   ["Break a rule", "POST", "/scores", '{"name":"toolong","score":-5}', "422: the JSON is fine, but the data is not allowed. Read the error message."],
   ["Send broken JSON", "POST", "/scores", '{"name": "ABC", ', "400: the server could not even read the body."],
   ["Send JSON with the wrong type", "POST", "/scores", '{"name":"ABC","score":100}', "415: the body is fine, but the Content-Type header says it is plain text, so the server will not read it.", "Content-Type: text/plain"],
