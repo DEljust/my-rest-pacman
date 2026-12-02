@@ -228,16 +228,17 @@ if ($resource === 'scores') {
     $level = $body['level'] ?? 1;
     check_counts(['score' => $score, 'level' => $level]);
     $ip   = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    [$wait, $left] = with_store('ratelimit.json', function ($r) use ($ip) {
+    [$wait, $left, $reset] = with_store('ratelimit.json', function ($r) use ($ip) {
         $r = array_filter(array_map(fn($ts) => array_values(array_filter($ts, fn($t) => $t > time() - RATE_WINDOW)), $r));
         $recent = $r[$ip] ?? [];
-        if (count($recent) >= RATE_LIMIT) return [$r, [$recent[0] + RATE_WINDOW - time(), 0]];
+        if (count($recent) >= RATE_LIMIT) return [$r, [$recent[0] + RATE_WINDOW - time(), 0, $recent[0] + RATE_WINDOW - time()]];
         $r[$ip] = [...$recent, time()];
-        return [$r, [0, RATE_LIMIT - count($r[$ip])]];
+        return [$r, [0, RATE_LIMIT - count($r[$ip]), $r[$ip][0] + RATE_WINDOW - time()]];
     });
     if ($wait > 0) {
         fail(429, 'Too many high scores. You can save ' . RATE_LIMIT . ' per minute, try again in ' . $wait . 's.',
-             ['Retry-After' => (string) $wait, 'X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => '0']);
+             ['Retry-After' => (string) $wait, 'X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => '0',
+              'X-RateLimit-Reset' => (string) $reset]);
     }
     $entry = ['name' => $name, 'score' => $score, 'level' => $level, 'saved_at' => date('c')];
     $rank = with_store('scores.json', function ($s) use ($entry) {
@@ -247,7 +248,8 @@ if ($resource === 'scores') {
         $i = array_search($entry, $top, true);
         return [$top, $i === false ? null : $i + 1];
     });
-    respond(201, [...$entry, 'rank' => $rank], ['X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => (string) $left]);
+    respond(201, [...$entry, 'rank' => $rank], ['X-RateLimit-Limit' => (string) RATE_LIMIT, 'X-RateLimit-Remaining' => (string) $left,
+                                               'X-RateLimit-Reset' => (string) $reset]);
 }
 
 // ---------- /games ----------

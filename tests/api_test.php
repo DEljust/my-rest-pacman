@@ -58,6 +58,7 @@ check('POST /scores gives 201', $s === 201 && $b['name'] === 'ABC' && $b['level'
 check('X-RateLimit-Remaining counts down from 5', ($h['x-ratelimit-remaining'] ?? '') === '4');
 check('X-RateLimit-Limit says 5 per minute', ($h['x-ratelimit-limit'] ?? '') === '5');
 check('the first score is rank 1', $b['rank'] === 1);
+check('X-RateLimit-Reset gives the seconds until a save frees up', in_array($h['x-ratelimit-reset'] ?? '', ['59', '60'], true));
 
 [$s, $h] = call('GET', '/scores');
 [$s2] = call('GET', '/scores', null, ['If-None-Match' => $h['etag'] ?? '']);
