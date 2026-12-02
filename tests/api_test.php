@@ -314,6 +314,10 @@ check('If-None-Match list with a weak tag gives 304', $s === 304);
 [$s] = call('GET', $path, null, ['If-None-Match' => '*']);
 check('If-None-Match * gives 304', $s === 304);
 
+[$s] = call('DELETE', $path, '{"id":"x"}');
+[$s2] = call('GET', $path);
+check('DELETE with a body gives 400 and keeps the game', $s === 400 && $s2 === 200);
+
 [$s] = call('DELETE', $path, null, ['If-Match' => '"stale"']);
 check('DELETE with a stale If-Match gives 412', $s === 412);
 
