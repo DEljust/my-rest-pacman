@@ -244,6 +244,9 @@ check('PATCH takes application/merge-patch+json', $s === 200);
 [$s] = call('PUT', $path, '{"score":1,"lives":1,"level":1}', ['Content-Type' => 'application/merge-patch+json']);
 check('PUT with merge-patch+json gives 415', $s === 415);
 
+[$s, , $b] = call('PATCH', $path, '{"lives":6}', ['Content-Type' => 'text/plain']);
+check('a 415 on PATCH names merge-patch+json too', $s === 415 && str_contains($b['error'] ?? '', 'merge-patch+json'));
+
 [$s] = call('PATCH', $path, '{"lives":5}', ['If-Match' => '*']);
 check('If-Match * updates any existing game', $s === 200);
 

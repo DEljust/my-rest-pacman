@@ -166,7 +166,7 @@ if (strlen($raw) > MAX_BODY) fail(413, 'The body is too big. Keep it under ' . M
 if ($raw !== '' && in_array($method, ['GET', 'HEAD', 'DELETE'], true)) fail(400, "$method does not take a body. Leave it empty.");
 $types = $method === 'PATCH' ? ['application/json', 'application/merge-patch+json'] : ['application/json'];
 if ($raw !== '' && !in_array($type, $types, true)) {
-    fail(415, 'Send the body as JSON with the header "Content-Type: application/json".');
+    fail(415, 'Send the body as JSON with the header "Content-Type: ' . implode('" or "', $types) . '".');
 }
 if ($raw !== '' && !is_array($body)) fail(400, 'The request body is not valid JSON.');
 if ($raw !== '' && ltrim($raw)[0] !== '{') fail(422, 'Send a JSON object, like {"score":100}.');
