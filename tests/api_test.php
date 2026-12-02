@@ -330,5 +330,8 @@ check('only the top 5 scores are kept, highest first', count($b) === 5 && $point
 [, , $list] = call('GET', '/scores?name=LOW');
 check('a score too low for the top 5 gets rank null and is not kept', $s === 201 && $b['rank'] === null && $list === []);
 
+[, , $b] = call('GET', '/scores?name=TOP&limit=1');
+check('a score saved without a level gets level 1', ($b[0]['level'] ?? null) === 1);
+
 echo PHP_EOL . "$passed passed, $failed failed" . PHP_EOL;
 exit($failed ? 1 : 0);
