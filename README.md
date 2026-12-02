@@ -34,8 +34,8 @@ The game talks to `api.php` while you play:
 
 | Method | Path | What it does | Success |
 |---|---|---|---|
-| `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer, `?name=ABC` for one player. Sends an `ETag` and `Last-Modified` | 200 |
-| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5), `X-RateLimit-Limit` and `X-RateLimit-Remaining` | 201 |
+| `GET` | `/api.php/scores` | List the high scores. Add `?limit=3` to get fewer, `?name=ABC` for one player. Sends an `ETag`, `Last-Modified` and the number of matching scores in `X-Total-Count` | 200 |
+| `POST` | `/api.php/scores` | Add a high score: `{"name":"ABC","score":1200,"level":2}`. `level` is optional. The reply has its `rank` (1-5, or `null` if it did not make the top 5), `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` | 201 |
 | `GET` | `/api.php/games` | List running games. Page with `?limit=2&offset=2`, the total is in the `X-Total-Count` header and the next and previous pages in `Link`. Sends an `ETag` | 200 |
 | `POST` | `/api.php/games` | Start a game, returns `Location`, `ETag` and `Last-Modified` headers. Body is optional: `{"lives":3}` | 201 |
 | `GET` | `/api.php/games/{id}` | Read one game | 200 |
@@ -43,9 +43,13 @@ The game talks to `api.php` while you play:
 | `PATCH` | `/api.php/games/{id}` | Update some fields: `{"score":500}`. Send it as `application/json` or `application/merge-patch+json` | 200 |
 | `DELETE` | `/api.php/games/{id}` | End a game | 204 |
 | `HEAD` | any `GET` above | Same status and headers as `GET`, but no body | 200 |
-| `OPTIONS` | any of the above | List the allowed methods in the `Allow` header, and the PATCH formats in `Accept-Patch` | 204 |
+| `OPTIONS` | any of the above | List the allowed methods in the `Allow` header, the POST format in `Accept-Post` and the PATCH formats in `Accept-Patch` | 204 |
 
-Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: application/json`. Every response sends `Cache-Control: no-cache`, so the browser always checks with the server first, `Vary: Accept`, because the `Accept` header can change the answer, and `X-Content-Type-Options: nosniff`, so browsers never guess the type.
+Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: application/json`. `GET`, `HEAD` and `DELETE` take no body and give 400 if you send one.
+
+Send `Prefer: return=minimal` with `POST /games`, `PUT` or `PATCH` to skip the response body: you get the same headers and `Preference-Applied: return=minimal`, with 201 for `POST` and 204 for the others.
+
+Every response sends `Cache-Control: no-cache`, so the browser always checks with the server first, `Vary: Accept, Prefer`, because those headers can change the answer, and `X-Content-Type-Options: nosniff`, so browsers never guess the type.
 
 `GET /scores`, `/games` and `/games/{id}` also send an `ETag` header, a short fingerprint of the data. Send it back to make a request conditional:
 
@@ -58,11 +62,11 @@ Bodies must be a JSON object, at most 1 KB, and sent with `Content-Type: applica
 
 Games that have not changed for a day are dropped and give 404.
 
-Errors always come back as JSON, like `{"error": "..."}`:
+Errors always come back as JSON, like `{"error": "...", "status": 404}`:
 
 | Status | When |
 |---|---|
-| `400` | The body is not valid JSON, or a query value is wrong (`?limit=99`) or unknown (`?limt=3`) |
+| `400` | The body is not valid JSON, a `GET`, `HEAD` or `DELETE` has a body, or a query value is wrong (`?limit=99`) or unknown (`?limt=3`) |
 | `404` | Nothing lives at that URL, or the game id does not exist |
 | `405` | The URL does not support that method. The `Allow` header lists the ones it does |
 | `406` | Your `Accept` header does not allow JSON, for example `Accept: text/html` or `application/json;q=0` |
@@ -93,11 +97,11 @@ At the bottom of the inspector, **Pick an experiment** fills in a ready-made req
 1. **GET vs POST.** Read the scores, then create one. GET never changes anything. POST creates something new each time.
 2. **Query strings.** `GET /scores?limit=3` shortens the list and `?name=YOU` filters it. `?limit=99` gives 400.
 3. **Validation.** Send a 7-letter name or a negative score and get 422. Send half a JSON object and get 400. Can you tell the difference?
-4. **Methods a URL allows.** `DELETE /scores` gives 405. `OPTIONS /games/{id}` tells you what is allowed.
+4. **Methods a URL allows.** `DELETE /scores` gives 405. `OPTIONS /games/{id}` tells you what is allowed, and `OPTIONS /games` names the body format in `Accept-Post`.
 5. **PUT vs PATCH.** PATCH with only `{"lives":9}` keeps everything else. PUT with only `{"score":10}` is refused, because PUT replaces the whole game.
 6. **Idempotency.** Send the same PUT twice: same result. Send the same DELETE twice: 204, then 404. Send the same POST twice: two new things.
 7. **ETags.** Read your game and note the `ETag`. Ask again with `If-None-Match` and get 304. PATCH with `If-Match` twice: 200, then 412, because the first one changed the game. DELETE with an old `If-Match` is refused the same way. `If-Unmodified-Since` does the same with a date instead of an ETag.
-8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Ask for `Accept: text/html` and get 406. Save 6 scores in a minute and watch `X-RateLimit-Remaining` count down to 0, then get 429 with `Retry-After`.
+8. **Headers that matter.** `HEAD /scores` gives the headers without the body. Send JSON as `text/plain` and get 415. Send more than 1 KB and get 413. Ask for `Accept: text/html` and get 406. Save 6 scores in a minute and watch `X-RateLimit-Remaining` count down to 0, then get 429 with `Retry-After`. `X-RateLimit-Reset` says when a save frees up. PATCH with `Prefer: return=minimal` and get 204 with no body.
 9. **Paging.** `GET /games?limit=1&offset=0`, then raise `offset`. `X-Total-Count` tells you when to stop, and the `Link` header gives the URL of the next and previous pages.
 
 The inspector shows when each request was sent, how long it took and how big the answer was. It has a method filter at the top that is remembered between visits, a **RESEND** button on every request and a **COPY** button under every curl command. Press Ctrl+Enter (Cmd+Enter on Mac) in the body box to send.

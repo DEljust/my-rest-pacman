@@ -13,11 +13,12 @@ declare(strict_types=1);
 //   PATCH   /api.php/games/{id}        update some fields         body: {"score":500}, also as application/merge-patch+json
 //   DELETE  /api.php/games/{id}        end a game -> 204 No Content
 //   HEAD    (any GET above)            same status and headers as GET, but no body
-//   OPTIONS (any of the above)         list the allowed methods in the Allow header, and Accept-Patch for /games/{id}
+//   OPTIONS (any of the above)         list the allowed methods in the Allow header, plus Accept-Post and Accept-Patch
 //
 //   GET /scores, /games and /games/{id} send an ETag. GET with If-None-Match gives 304 if nothing changed,
 //   /scores and /games/{id} also send Last-Modified, and GET with If-Modified-Since works like If-None-Match.
-//   A query value a URL does not know gives 400.
+//   A query value a URL does not know gives 400, and so does a body on GET, HEAD or DELETE.
+//   Prefer: return=minimal on POST /games, PUT or PATCH leaves out the response body.
 //   PUT/PATCH/DELETE with If-Match or If-Unmodified-Since gives 412 if the game changed since you read it.
 //
 //   Every response sends Cache-Control: no-cache, so browsers always check with the server,
